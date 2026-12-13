@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroBloom · 进入动画（深色版）</title>
+<!--
+  NeuroBloom 进入动画 / 动效原型 v5 · 深色版
+  ─────────────────────────────────────────────
+  规格：横屏 16:9 · 一次入场约 5.5s · 无旁白 · 无配乐 · 黑底 · 画面内容只有软件名称与中文一行
+  节奏（单循环 6.4s，末尾 0.9s 为空场间隔，便于反复观看）：
+    0.0–0.4s  空场，柔光缓慢亮起
+    0.4–1.6s  「NeuroBloom」由虚到实：模糊消散、字距聚拢、轻微上浮归位
+    1.6–2.8s  ★ 停顿整 1.2s：只有英文独自停着，中文完全不出现，背景雾光仍在呼吸
+    2.8–3.6s  「脑境疗愈」随后缓缓浮现
+    3.6–4.8s  双行一起定格
+    4.8–5.5s  两行一起轻轻淡出，交接到主界面
+  百分比对照（cycle = 6.4s）：6.25%=0.4s / 25%=1.6s / 43.75%=2.8s / 56.25%=3.6s / 75%=4.8s / 85.94%=5.5s
+    停顿段 = 25% → 43.75% = 1.200s，两行共用同一周期，靠关键帧错峰保证严格同步
+    除停顿外的各段时长与 v4 完全一致，只把停顿 1.5s → 1.2s，整条循环相应缩短 0.3s
+  深色配色（刻意避开纯黑与纯白）：
+    背景 #121B18 → #0C1211 → #080C0B（带一点绿调的墨黑，比纯黑软，像闭眼后的暗）
+    柔光 rgba(126,178,150,.20) / rgba(96,140,140,.12)，低透明青绿雾光，不做白光
+    Neuro #93AEA0   Bloom #E6F0E9   中文 #8DA79A
+    逻辑：Bloom 最亮＝「点亮／绽放」的落点，中文最淡＝退到第二层
+  字体（v5 调整）：
+    英文改用 "Avenir Next"（macOS 自带的人文几何无衬线，笔画更圆润、字面更开阔，比 Helvetica 的冷中性更贴治愈）；
+      非 macOS 依次回落 Helvetica Neue / Inter / system-ui，字形会略有差异，正式上线建议内嵌字体文件
+    中文单独锁定苹方栈 "PingFang SC"，不受英文栈影响
+    英文 clamp(26px,5.1vw,78px)，字距 .19 → .21em（更舒展）
+    中文 clamp(13px,1.7vw,24px) → clamp(15px,1.95vw,28px)，字距 .38 → .30em
+      原因：原先四个字偏小、偏散、偏弱，现在更凝聚也更清楚，但仍明显小于英文
+    字重仍保持 300 细体，不加粗，避免破坏安静感
+  中文文案为「脑境疗愈」，若要替换，只改 .tagline 这一处文本即可
+  开发实现要点：文字必须是真实文本或矢量字形，不要用位图；缓动 cubic-bezier(.22,.61,.36,1)
+  右下角「再看一遍」只是预览辅助控件，不属于动画内容，接入软件时应移除。
+-->
+<style>
+  :root{
+    --bg-core:#121B18;
+    --bg-mid:#0C1211;
+    --bg-edge:#080C0B;
+    --glow-a:rgba(126,178,150,.20);
+    --glow-b:rgba(96,140,140,.12);
+    --ink-neuro:#93AEA0;
+    --ink-bloom:#E6F0E9;
+    --ink-tag:#8DA79A;
+    --cycle:6.4s;
+    --font-en:"Avenir Next","Helvetica Neue","Inter",system-ui,-apple-system,sans-serif;
+    --font-cn:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg-edge);
+    display:grid;
+    place-items:center;
+    font-family:var(--font-en);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  /* 16:9 舞台：任意预览窗口尺寸下都保持正确比例 */
+  .stage{
+    position:relative;
+    width:min(100vw,177.78vh);
+    height:min(100vh,56.25vw);
+    overflow:hidden;
+    isolation:isolate;
+    display:grid;
+    place-items:center;
+    background:radial-gradient(120% 90% at 50% 42%,
+                var(--bg-core) 0%,var(--bg-mid) 58%,var(--bg-edge) 100%);
+  }
+  /* 两层柔光晕，长周期呼吸，与文字节奏解耦；停顿段画面靠它保持"活着" */
+  .glow{
+    position:absolute;
+    border-radius:50%;
+    filter:blur(56px);
+    pointer-events:none;
+  }
+  .glow--near{
+    width:min(48vw,64vh);height:min(48vw,64vh);
+    background:radial-gradient(circle,var(--glow-a) 0%,transparent 70%);
+    animation:breathe 7s ease-in-out infinite alternate;
+  }
+  .glow--far{
+    width:min(82vw,110vh);height:min(82vw,110vh);
+    background:radial-gradient(circle,var(--glow-b) 0%,transparent 72%);
+    animation:breathe 9.5s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes breathe{
+    from{transform:scale(.92);opacity:.5}
+    to  {transform:scale(1.07);opacity:1}
+  }
+  /* 上下两行组成一个整体，始终保持同一条中轴 */
+  .lockup{
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:clamp(16px,2.6vh,30px);
+  }
+  /* 英文主名：整段一起浮现，不做逐字跳动，保持安静 */
+  .wordmark{
+    margin-right:-.21em; /* 抵消末尾字距，保证视觉居中 */
+    font-size:clamp(26px,5.1vw,78px);
+    font-weight:300;
+    line-height:1;
+    letter-spacing:.21em;
+    white-space:nowrap;
+    will-change:opacity,filter,transform;
+    animation:reveal-en var(--cycle) cubic-bezier(.22,.61,.36,1) infinite;
+  }
+  .wordmark .neuro{color:var(--ink-neuro)}
+  .wordmark .bloom{color:var(--ink-bloom)}
+  /* 25%(1.6s) 到位后一直保持到 75%(4.8s)，完整覆盖 1.2s 停顿 */
+  @keyframes reveal-en{
+    0%,6.25%    {opacity:0;filter:blur(10px);transform:translateY(9px) scale(.985);letter-spacing:.32em}
+    25%,75%     {opacity:1;filter:blur(0);   transform:translateY(0)  scale(1);   letter-spacing:.21em}
+    85.94%,100% {opacity:0;filter:blur(7px); transform:translateY(-7px) scale(1.005);letter-spacing:.24em}
+  }
+  /* 中文一行：43.75%(2.8s) 之前完全不出现 —— 比英文晚 1.2s 整 */
+  .tagline{
+    margin-right:-.30em;
+    font-family:var(--font-cn);
+    font-size:clamp(15px,1.95vw,28px);
+    font-weight:300;
+    line-height:1.2;
+    letter-spacing:.30em;
+    white-space:nowrap;
+    color:var(--ink-tag);
+    will-change:opacity,filter,transform;
+    animation:reveal-cn var(--cycle) cubic-bezier(.22,.61,.36,1) infinite;
+  }
+  @keyframes reveal-cn{
+    0%,43.75%   {opacity:0;filter:blur(6px);transform:translateY(6px);letter-spacing:.44em}
+    56.25%,75%  {opacity:1;filter:blur(0);  transform:translateY(0);  letter-spacing:.30em}
+    85.94%,100% {opacity:0;filter:blur(5px);transform:translateY(-4px);letter-spacing:.34em}
+  }
+  /* 预览辅助控件，不属于动画内容 */
+  .replay{
+    position:absolute;right:24px;bottom:20px;z-index:2;
+    border:0;background:transparent;
+    font-family:var(--font-cn);font-size:12px;letter-spacing:.08em;
+    color:rgba(230,240,233,.32);
+    cursor:pointer;padding:8px 10px;
+    transition:color .25s ease;
+  }
+  .replay:hover{color:rgba(230,240,233,.75)}
+  .replay:focus-visible{outline:1px solid rgba(230,240,233,.45);border-radius:3px}
+  @media (prefers-reduced-motion:reduce){
+    .glow{animation:none;opacity:.75}
+    .wordmark{animation:none;opacity:1;filter:none;transform:none;letter-spacing:.21em}
+    .tagline{animation:none;opacity:1;filter:none;transform:none;letter-spacing:.30em}
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="glow glow--far"></div>
+    <div class="glow glow--near"></div>
+    <div class="lockup">
+      <div class="wordmark"><span class="neuro">Neuro</span><span class="bloom">Bloom</span></div>
+      <div class="tagline">脑境疗愈</div>
+    </div>
+    <button class="replay" id="replay" type="button" aria-label="重新播放进入动画">↻ 再看一遍</button>
+  </div>
+<script>
+  const stage = document.getElementById('stage');
+  const animated = stage.querySelectorAll('.glow, .wordmark, .tagline');
+  document.getElementById('replay').addEventListener('click', () => {
+    animated.forEach(el => el.style.animation = 'none');
+    void stage.offsetWidth;            // 强制重排，让动画从头开始
+    animated.forEach(el => el.style.animation = '');
+  });
+</script>
+</body>
+</html>

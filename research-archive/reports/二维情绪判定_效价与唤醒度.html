@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二维情绪判定 · 效价 × 唤醒度</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#26251f; --ink2:#5d5b52; --ink3:#8d8a80;
+    --line:#e4e1d9; --line2:#d2cec3;
+    --blue:#185fa5; --blue-bg:#e6f1fb; --blue-line:#b5d4f4;
+    --green:#0f6e56; --green-bg:#e1f5ee; --green-line:#9fe1cb;
+    --amber:#854f0b; --amber-bg:#faeeda; --amber-line:#fac775;
+    --red:#a32d2d; --red-bg:#fcebeb; --red-line:#f7c1c1;
+    --purple:#534ab7; --purple-bg:#eeedfe; --purple-line:#cecbf6;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:44px 26px 80px}
+  .kicker{font-size:12.5px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:29px;font-weight:600;margin:0 0 10px;letter-spacing:-.012em;line-height:1.32}
+  .sub{color:var(--ink2);font-size:15px;margin:0}
+  .rule{height:1px;background:var(--line);margin:30px 0}
+  h2{font-size:20px;font-weight:600;margin:46px 0 8px;letter-spacing:-.008em;
+    padding-top:20px;border-top:1px solid var(--line)}
+  h2 .n{color:var(--ink3);font-family:var(--mono);font-size:15px;margin-right:10px;font-weight:500}
+  h3{font-size:16px;font-weight:600;margin:26px 0 8px}
+  h4{font-size:14.5px;font-weight:600;margin:18px 0 6px;color:var(--ink)}
+  p{margin:0 0 12px;color:var(--ink2)}
+  p b,li b,td b{color:var(--ink);font-weight:600}
+  ul,ol{margin:0 0 12px;padding-left:22px;color:var(--ink2)}
+  li{margin-bottom:5px}
+  code{font-family:var(--mono);font-size:12.8px;background:#f1efe8;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:var(--ink)}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.8;background:#2c2c2a;color:#eae8e0;
+    border-radius:10px;padding:15px 17px;margin:10px 0 14px;overflow-x:auto;white-space:pre}
+  pre .cm{color:#9d9a90}
+  pre .hl{color:#9fe1cb}
+  .lead{background:var(--blue-bg);border:1px solid var(--blue-line);border-radius:14px;
+    padding:20px 22px;margin:22px 0 8px}
+  .lead .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--blue);
+    text-transform:uppercase;margin-bottom:10px}
+  .lead p{color:#123f6b;font-size:14.2px;margin:0 0 9px}
+  .lead p:last-child{margin-bottom:0}
+  .lead b{color:#0a2b4a}
+  .warn{background:var(--red-bg);border:1px solid var(--red-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .warn .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--red);
+    text-transform:uppercase;margin-bottom:10px}
+  .warn p{color:#7a2222;font-size:14.2px;margin:0 0 9px}
+  .warn p:last-child{margin-bottom:0}
+  .warn b{color:#5c1515}
+  .note{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .note .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--amber);
+    text-transform:uppercase;margin-bottom:10px}
+  .note p{color:#6b4a14;font-size:14.2px;margin:0 0 9px}
+  .note p:last-child{margin-bottom:0}
+  .note b{color:#412402}
+  .ok{background:var(--green-bg);border:1px solid var(--green-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .ok .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--green);
+    text-transform:uppercase;margin-bottom:10px}
+  .ok p{color:#0b4f3e;font-size:14.2px;margin:0 0 9px}
+  .ok p:last-child{margin-bottom:0}
+  .ok b{color:#06301f}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(264px,1fr));gap:12px;margin:16px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:19px 21px}
+  .card .tier{font-size:11.5px;letter-spacing:.08em;font-weight:600;border-radius:99px;
+    padding:3px 10px;display:inline-block;margin-bottom:10px}
+  .card.t1 .tier{color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-line)}
+  .card.t2 .tier{color:var(--green);background:var(--green-bg);border:1px solid var(--green-line)}
+  .card.t3 .tier{color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-line)}
+  .card.t4 .tier{color:var(--red);background:var(--red-bg);border:1px solid var(--red-line)}
+  .card h3{margin:0 0 4px;font-size:16.5px}
+  .card .cost{font-size:12.6px;color:var(--ink3);margin:0 0 10px;font-family:var(--mono)}
+  .card ul{margin:0;padding-left:17px}
+  .card li{font-size:13.4px;margin-bottom:5px}
+  .card .verdict{font-size:13.2px;color:var(--ink2);border-top:1px dashed var(--line2);
+    margin-top:12px;padding-top:10px}
+  table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:13.1px;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  th{background:#f1efe8;text-align:left;font-weight:600;color:var(--ink);padding:9px 11px;
+    border-bottom:1px solid var(--line);font-size:12.3px}
+  td{padding:9px 11px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .yes{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+  .num{font-family:var(--mono);text-align:right;white-space:nowrap}
+  .hi{background:#fdfdf7}
+  .big{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--ink)}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12.8px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">NeuroBloom · 判定层 · 第二步</div>
+<h1>二维情绪判定：效价 × 唤醒度</h1>
+<p class="sub">把「四种心情」从一句目标，变成一组能算出准确率、能查错、能被评审追问的数字。全部数字来自本机实跑，样本为合成数据。</p>
+
+<div class="lead">
+  <div class="h">三句话结论</div>
+  <p><b>1 · 从一维扩到二维，关键不是多训一个模型，而是「用对的特征读对的维度」。</b>效价看前额 α 不对称，唤醒度看全局 β／α —— 这是两套可分离的脑电机制。实测交叉矩阵呈清晰对角结构：匹配时 87.34%／78.98%，读错特征时跌到 50.17%／53.16%。</p>
+  <p><b>2 · 唤醒度上，「个体归一化」这一免费档失效了（−1.55pp），必须直接拟合个体权重（95.76%）。</b>原因不是信噪比低，而是<b>被试之间效应方向不一致</b>：方向相反的样本在群体平均里互相抵消。这恰恰说明个体标定不是可选项。</p>
+  <p><b>3 · 四象限准确率必然低于任一维。</b>本次实测 62.18%，两维独立假设的期望是 61.31% —— 两者几乎相等。所以方案里写「四象限 XX%」时，必须同时写单维准确率与这个乘法期望。</p>
+</div>
+
+<h2><span class="n">01</span>定位：这一步到底补了什么</h2>
+
+<p>上一轮做完的是<b>一维</b>：效力价（愉悦↔不悦）的个性化判定。但界面要出现「紧张」和「低落」两个不同的词，而它们都是「不悦」——区分它们的正是<b>唤醒度</b>（激动↔平静）。所以只做效价一维，表述层的四象限根本接不上。</p>
+
+<p><code>emotion_measure.py</code> 里其实一直有 <code>arousal</code> 这个字段，合成器也把它写进了信号（α 幅度随唤醒度下降、β 幅度上升），但<b>从来没有任何代码用它做过判定</b>。这一步把它补上。</p>
+
+<h3>为什么不能「把 132 维特征丢给模型，让它自己学两个维度」</h3>
+
+<p>可以这么做，但会丢掉两样东西：一是<b>可解释性</b>（答不出「你凭什么判他是紧张」），二是<b>查错能力</b>（准确率低的时候不知道是特征错了还是模型错了）。文献里两个维度的机制是分开的：</p>
+
+<table>
+  <tr><th style="width:90px">维度</th><th>脑电机制</th><th>本次采用的特征组</th></tr>
+  <tr class="hi">
+    <td><b>效价</b></td>
+    <td>前额 α 不对称（FAA）。「positive affect typically reduces right-frontal alpha power, leading to negative FAA values」</td>
+    <td><code>faa</code> / <code>faa_f8f7</code> / <code>faa_fp2fp1</code> —— 全是<b>左右差值</b></td>
+  </tr>
+  <tr>
+    <td><b>唤醒度</b></td>
+    <td>全局 β 与 γ 功率、β/(α+θ) 比。「High arousal consistently elevates global beta and gamma power」</td>
+    <td><code>beta_all</code> / <code>alpha_all</code> / <code>beta_minus_alpha</code> —— 全是<b>全局量</b></td>
+  </tr>
+</table>
+
+<div class="note">
+  <div class="h">这两组的「抗污染性」不同，这决定了它们能不能同时用</div>
+  <p><b>效价组全是左右差值</b>：唤醒度对左右施加的是同一个因子，在差值里自动抵消 → 效价不会被唤醒度污染。</p>
+  <p><b>唤醒度组全是全局量</b>：效价只动前额 8 个通道的 α，且左右方向相反，在全局平均里大部分抵消 → 唤醒度受效价影响较小（但仍有残留）。</p>
+</div>
+
+<h2><span class="n">02</span>核心产出：交叉矩阵</h2>
+
+<p>把「两个目标 × 三组特征」全部跑一遍，就得到这张表。<b>它不是为了好看，是为了证明两套机制真的可以分开</b>——而且这个证明是客观的，不靠叙述。</p>
+
+<table>
+  <tr><th>策略 E（收缩）· 个体化频带 · 每类 4 个标注样本</th><th class="num">效价组</th><th class="num">唤醒组</th><th class="num">对照组</th></tr>
+  <tr class="hi"><td><b>效价</b>（愉悦 ↔ 不悦）</td><td class="num"><b class="yes">87.34%</b></td><td class="num">50.17%</td><td class="num">49.26%</td></tr>
+  <tr class="hi"><td><b>唤醒度</b>（激动 ↔ 平静）</td><td class="num">53.16%</td><td class="num"><b class="yes">78.98%</b></td><td class="num">51.31%</td></tr>
+</table>
+
+<p>对角线 vs 非对角线：效价 <b>+37.17pp</b>，唤醒度 <b>+25.82pp</b>。</p>
+
+<div class="ok">
+  <div class="h">这张表能回答评审三个问题</div>
+  <p><b>「你怎么知道这两个维度是可分的？」</b> —— 对角线上匹配特征组显著高于非对角线，而非对角线贴近随机（50.17% / 53.16%）。用错特征读某个维度，等于猜。</p>
+  <p><b>「这套流程会不会凭空造出准确率？」</b> —— 对照组（枕区 γ，与两个标签都无关）得 49.26% / 51.31%。它贴近 50% 说明流程本身不产生虚假判别力，模型也没有靠「认出这是谁」来作弊。</p>
+  <p><b>「为什么只用三个特征，不用 132 维？」</b> —— 三组都刻意做成 3 维，维度相同，「准确率差异」才不会混进「模型容量差异」。想用全特征可以跑 <code>--with-all</code>，但那就不是对照实验了。</p>
+</div>
+
+<h2><span class="n">03</span>五级阶梯在二维下变了：某个档位在唤醒度上失效</h2>
+
+<p>上一轮的五级阶梯（A 群体基线 → B 个体归一化 → C 个体阈值 → D 个体权重 → E 收缩）是在效价上跑出来的，结论是「B 是免费的大礼、收缩总不亏」。<b>在唤醒度上这两条都不成立了。</b></p>
+
+<table>
+  <tr><th>级别 · 放开什么 · 要标注样本吗</th><th class="num">效价</th><th class="num">唤醒度</th></tr>
+  <tr><td><b>A</b> 群体基线 &nbsp;<span style="color:var(--ink3)">—— 什么都不放开</span></td><td class="num">71.57%</td><td class="num">68.93%</td></tr>
+  <tr class="hi"><td><b>B</b> + 个体归一化 &nbsp;<span style="color:var(--ink3)">—— 零标注，一段静息</span></td><td class="num"><b>86.12%</b></td><td class="num"><b class="no">67.38%</b></td></tr>
+  <tr><td><b>C</b> + 个体判决阈值 &nbsp;<span style="color:var(--ink3)">—— 1 个自由度</span></td><td class="num">79.86%</td><td class="num">62.29%</td></tr>
+  <tr><td><b>D</b> + 个体权重（全量拟合）&nbsp;<span style="color:var(--ink3)">—— 132 个自由度</span></td><td class="num">81.37%</td><td class="num"><b class="yes">95.76%</b></td></tr>
+  <tr class="hi"><td><b>E</b> + 收缩（上一轮的推荐）</td><td class="num"><b>84.10%</b></td><td class="num">73.45%</td></tr>
+  <tr><td colspan="3" style="background:#f1efe8">
+    免费档 B−A：效价 <b class="yes">+14.56pp</b> ／ 唤醒度 <b class="no">−1.55pp</b><br>
+    收缩档 E−B：效价 −2.02pp ／ 唤醒度 <b>+6.07pp</b>
+  </td></tr>
+</table>
+
+<p>唤醒度上，<b>D 档（95.76%）是全场最高，而上一轮的推荐 E 档只有 73.45%</b>；免费档 B 甚至比不做个体化的 A 还低。这个反转不是噪声，它有明确成因。</p>
+
+<div class="note">
+  <div class="h">判据：群体模型本身还有效吗</div>
+  <p>收缩的作用是「把个体权重拉向群体权重」。<b>这个动作只有在群体权重有效时才是安全的。</b>所以看阶梯之前，先看 A 档：</p>
+  <p>· A 明显高于 55% → 群体模型有效 → 收缩安全（效价：A = 71.57%，B/E 都很好）<br>
+     · A 接近 50% → 群体模型已失效 → <b>收缩会把个体权重拉向一个无效的平均，必须关掉（κ=1，直接用个体模型）</b></p>
+  <p>本次唤醒度的 A 是 68.93%，还没失效；但它的<b>权重方向已经被平均掉了一部分</b>，所以 B（群体权重）失效、D（个体权重）腾飞。下一节的「方向分歧度」就是这件事的度量。</p>
+</div>
+
+<h2><span class="n">04</span>四象限：必须先讲清的「乘法衰减」</h2>
+
+<p>把两个二分类拼成四象限，<b>象限准确率必然低于任一维</b>——因为要两个维度同时判对。若两维各自准确率 a、b 且彼此独立，象限准确率约等于 a × b。</p>
+
+<table>
+  <tr><th>6 被试 × 60 段 · 策略 E · 每类 4 个标注样本</th><th class="num">数值</th></tr>
+  <tr><td>效价 普通准确率</td><td class="num">84.46%</td></tr>
+  <tr><td>唤醒度 普通准确率</td><td class="num">72.60%</td></tr>
+  <tr class="hi"><td><b>两维之积（独立假设下的期望）</b></td><td class="num"><b>61.31%</b></td></tr>
+  <tr class="hi"><td><b>实测四象限准确率</b></td><td class="num"><b class="big">62.18%</b></td></tr>
+  <tr><td>实测 − 期望</td><td class="num">+0.87pp</td></tr>
+</table>
+
+<h4>四象限混淆矩阵（对角线为正确）</h4>
+<table>
+  <tr><th>真值 ＼ 预测</th><th class="num">平静</th><th class="num">有活力</th><th class="num">低落</th><th class="num">紧张</th><th class="num">召回</th></tr>
+  <tr><td><b>平静</b>（效价高·唤醒低）</td><td class="num"><b>238</b></td><td class="num">40</td><td class="num">36</td><td class="num">0</td><td class="num">75.8%</td></tr>
+  <tr><td><b>有活力</b>（高·高）</td><td class="num">92</td><td class="num"><b>139</b></td><td class="num">26</td><td class="num">29</td><td class="num mid">48.6%</td></tr>
+  <tr><td><b>低落</b>（低·低）</td><td class="num">39</td><td class="num">0</td><td class="num"><b>241</b></td><td class="num">41</td><td class="num">75.1%</td></tr>
+  <tr><td><b>紧张</b>（低·高）</td><td class="num">38</td><td class="num">26</td><td class="num">105</td><td class="num"><b>158</b></td><td class="num mid">48.3%</td></tr>
+</table>
+
+<p>两个召回最低的都是<b>高唤醒</b>象限（有活力 48.6%、紧张 48.3%），与唤醒度准确率低于效价一致。这不是巧合，是同一件事在两个表上的表现——<b>能这样互相印证，说明两个表都没算错</b>。</p>
+
+<div class="ok">
+  <div class="h">为什么「实测 62.18% vs 期望 61.31%」这个近乎相等值得单独说</div>
+  <p>如果实测<b>低于</b>期望，说明两维的误差正相关——同一次判定里两个维度容易同时错，即「这个人两个维度都难读」。真实数据里这是常见情形：文献里效价 88.13% × 唤醒 91.09% = 80.3%，而实测四分类只有 <b>67.66%</b>，明显低于乘积。</p>
+  <p>本次实测几乎等于乘积，是因为<b>合成数据里两维是独立注入的</b>。所以这条不是「我们的方法更好」，而是「合成数据更干净」。真实数据上这个差距一定会出现——<b>方案里必须预告这一点，而不是等评审来问</b>。</p>
+</div>
+
+<h2><span class="n">05</span>不用脑电的基线：为什么要报平衡准确率</h2>
+
+<p>这是本项目最该内建的一条防守。文献里有一篇专门做这件事的批判性论文（MDPI Sensors 2026），它用一个<b>完全不用脑电</b>的预测器——只给每个 trial 赋「该被试训练集里的正例率」——就解释了 epoch-pooled 模型超出随机部分的 <b>42%~84%</b>。</p>
+
+<h4>(a) 原理演示：一个人为不平衡的样本集</h4>
+<table>
+  <tr><th>做法</th><th class="num">普通准确率</th><th class="num">平衡准确率</th></tr>
+  <tr><td>全判「非正向」（样本：85 负 + 15 正）</td><td class="num">85.00%</td><td class="num">50.00%</td></tr>
+  <tr><td>按先验率随机猜（不用脑电）</td><td class="num">74.23%</td><td class="num">49.95%</td></tr>
+</table>
+<p>两条都不用脑电，普通准确率却一个 85%、一个 74%（理论值 = p²+(1−p)² = 0.745）。<b>所以对外一律报平衡准确率</b>——它在同一批样本上直接退回约 50%，把「猜分布」这条捷径堵死。</p>
+
+<h4>(b) 本实验数据上，先验基线实际拿到多少</h4>
+<table>
+  <tr><th>目标 × 特征组</th><th class="num">普通准确率</th><th class="num">平衡准确率</th></tr>
+  <tr><td>效价 × 效价组</td><td class="num">49.92%</td><td class="num">49.97%</td></tr>
+  <tr><td>唤醒度 × 唤醒组</td><td class="num">49.60%</td><td class="num">50.54%</td></tr>
+  <tr><td>效价 × 对照组</td><td class="num">49.68%</td><td class="num">49.64%</td></tr>
+  <tr><td>唤醒度 × 对照组</td><td class="num">48.32%</td><td class="num">49.63%</td></tr>
+</table>
+
+<p>注意这里的<b>普通准确率也退回了约 50%</b>。因为本实验用<b>效价分层</b>切分校准集与测试集，两类样本数天然相等，「猜分布」这条捷径在本设计里根本不存在。<b>平衡切分 + 平衡准确率是双保险，两层都堵。</b></p>
+
+<p>反过来，文献那篇的评估方式没做这种分层，所以那条捷径是通的。这说明<b>「怎么切分」和「报什么指标」同等重要</b>——这条值得作为一条规矩写进你的过程记录。</p>
+
+<h2><span class="n">06</span>方向分歧度：本次最该记住的一个量</h2>
+
+<p>为什么唤醒度上「个体归一化」会失效？不是信噪比低——诊断显示唤醒度的效应量<b>大得惊人</b>（枕区 α 的被试内 z 值达 −42.55、+16.54）。成因是方向：</p>
+
+<table>
+  <tr><th>被试</th><th class="num">PAF</th><th class="num">效价耦合</th><th class="num">唤醒度→β</th><th class="num">唤醒度→α</th></tr>
+  <tr><td>S01</td><td class="num">11.02</td><td class="num">0.59</td><td class="num">0.72</td><td class="num">1.87</td></tr>
+  <tr><td>S02</td><td class="num">7.81</td><td class="num">0.47</td><td class="num">0.82</td><td class="num">0.90</td></tr>
+  <tr><td>S03</td><td class="num">9.47</td><td class="num">0.15</td><td class="num">0.36</td><td class="num">1.82</td></tr>
+  <tr><td>S04</td><td class="num">11.14</td><td class="num">0.13</td><td class="num">0.61</td><td class="num">0.42</td></tr>
+  <tr><td>S05</td><td class="num">10.13</td><td class="num">0.15</td><td class="num">1.54</td><td class="num">0.09</td></tr>
+  <tr class="hi"><td>S06</td><td class="num">12.85</td><td class="num">0.19</td><td class="num">0.33</td><td class="num"><b>−1.13</b></td></tr>
+</table>
+
+<table>
+  <tr><th>维度</th><th class="num">方向为负的被试占比</th><th>方向状态</th><th>后果</th></tr>
+  <tr><td><b>效价</b></td><td class="num">0.0%（0/6）</td><td class="yes">一致</td><td>群体权重有信号 → B 档可用（+14.56pp）</td></tr>
+  <tr><td><b>唤醒度</b></td><td class="num">8.3%（1/12）</td><td class="no">分歧</td><td>方向相反的样本在平均里抵消 → B 档失效</td></tr>
+</table>
+
+<div class="warn">
+  <div class="h">只有 1/6 的人方向相反，就足以让 B 档从 +14.56pp 掉到 −1.55pp</div>
+  <p>这是本次最有价值的一个观察：<b>群体权重对「方向分歧」极其敏感</b>——不需要很多人反，少数反的人在平均里就把信号抵消掉了。</p>
+  <p>文献里那个数字是「约 40% 的 qEEG 特征在不同被试间效应方向相反」。若真实数据接近这个比例，<b>「群体模型 + 个体归一化」这条路基本上走不通，必须直接拟合个体权重</b>。</p>
+  <p>所以「个性化」在这里不是加分项，是<b>唯一可行的路径</b>。这条论证比「个体化能让准确率更高」有力得多。</p>
+</div>
+
+<h2><span class="n">07</span>诚实性说明（这几条必须原样写进方案）</h2>
+
+<div class="warn">
+  <div class="h">五条不能省的前提</div>
+  <p><b>① 全部数字来自合成数据。</b>它的作用是证明机制成立、代码路径通、对照设计有效 —— 不是效应量预测。真实数字须接 DEAP／DREAMER 后用同一脚本重跑。</p>
+  <p><b>② 合成数据里效价与唤醒度是独立抽取的。</b>真实数据里两者相关，这会让四象限的乘法衰减规律变化，象限准确率须重算。本次「实测 ≈ 期望」（62.18% vs 61.31%）正是独立注入的结果，不能当成「我们的方法更好」。</p>
+  <p><b>③ 合成数据的效应量偏大。</b>生成器写入的耦合整齐、噪声同质。真实数据上跨被试 LOSO 会掉到随机水平附近（文献实测 valence 0.493 / arousal 0.447 ROC-AUC）。</p>
+  <p><b>④ 本实验用效价分层切分校准集／测试集</b>，两路共用同一批样本。唤醒度的类别比例因此不被控制 —— 结论不受影响（用平衡准确率），但象限混淆矩阵的边缘分布不是人为对齐的。</p>
+  <p><b>⑤ 群体模型每位训练被试最多取 30 段</b>，是为控住纯 Python 的拟合开销，不是方法学选择。真实数据上样本更多，这个上限应当放开。</p>
+</div>
+
+<div class="note">
+  <div class="h">本次实验里我自己先犯的三个错（值得进过程记录）</div>
+  <p><b>① 生成器里唤醒度的个体差异不存在。</b>最初唤醒度对信号的影响是全体统一的 0.30／0.50，所有人都一样 —— 那么「给个人标定唤醒度」必然买不到任何东西。给 <code>synth_with_paf</code> 加了四个可选参数（β 侧／α 侧增益区间，<b>允许取负值</b>）。默认不消耗随机数，已验证默认输出 SHA256 指纹前后一致（<code>1f32d543…</code>），上一轮全部数字仍然有效。</p>
+  <p><b>② 第 4 张表的基线拿测试集自己的正例率去猜。</b>那是偷看答案。改成用<b>校准集</b>的正例率。</p>
+  <p><b>③ 自测里用了「两维错位互不重叠」的构造来验证乘法衰减。</b>那是<b>负相关</b>，会让象限准确率低于乘积，反而验证不出乘法关系。改成三个伯努利独立抽取后才对。</p>
+</div>
+
+<h2><span class="n">08</span>要你拍板的三件事</h2>
+
+<div class="cards">
+  <div class="card t1">
+    <div class="tier">决策一</div>
+    <h3>收缩到底要不要关</h3>
+    <p class="cost">影响：判定层的默认策略</p>
+    <ul>
+      <li>效价：收缩安全（E 84.10%，仅比 B 低 2.02pp）</li>
+      <li>唤醒度：收缩有害（E 73.45% vs D 95.76%）</li>
+    </ul>
+    <div class="verdict">建议：把「A 档是否高于 55%」作为自动开关 —— 群体有效才收缩。但这要写进接口契约，属接口级改动，等你定。</div>
+  </div>
+  <div class="card t2">
+    <div class="tier">决策二</div>
+    <h3>方向分歧度要不要做成启动检查</h3>
+    <p class="cost">影响：标定流程的第一步</p>
+    <ul>
+      <li>现状：方向分歧只在本报表里出现</li>
+      <li>可选：纳入标定协议，先测方向再决定策略</li>
+    </ul>
+    <div class="verdict">建议做，但要占用标定时间（每维多几段标注）。收益是「不用等到最后才知道该不该收缩」。</div>
+  </div>
+  <div class="card t3">
+    <div class="tier">决策三</div>
+    <h3>四象限报几个数字</h3>
+    <p class="cost">影响：方案书里怎么写结果</p>
+    <ul>
+      <li>只报象限准确率 → 无法解释、无法对比</li>
+      <li>三个都报 → 单维 ×2 + 象限 + 乘法期望</li>
+    </ul>
+    <div class="verdict">建议三个都报，并把「象限必然低于单维」写成一条预告，主动说明而不是等追问。</div>
+  </div>
+</div>
+
+<h2><span class="n">09</span>复现</h2>
+
+<pre><span class="cm"># 自测（秒级，五项）</span>
+python3 emotion_map.py --self-test
+
+<span class="cm"># 完整实验（本机约 10 秒）</span>
+python3 emotion_map.py --demo --subjects 6 --epochs 60 --repeats 4 --sizes 2,4,8
+
+<span class="cm"># 把 132 维全特征组也纳入矩阵（明显变慢）</span>
+python3 emotion_map.py --demo --with-all
+
+<span class="cm"># 上一轮的一维版本（仍是效价的基准）</span>
+python3 personalize.py --self-test
+python3 personalize.py --demo --subjects 6 --epochs 60 --rest-windows 24 --repeats 8 --sizes 2,4,8,12,20</pre>
+
+<h4>本次改动清单</h4>
+<table>
+  <tr><th>文件</th><th>状态</th><th>说明</th></tr>
+  <tr class="hi"><td><code>emotion_map.py</code></td><td class="yes">新增</td><td>二维判定、交叉矩阵、四象限、无脑电基线、方向分歧度。零依赖，五项自测全过。</td></tr>
+  <tr><td><code>band_calibrate.py</code></td><td class="mid">改</td><td>生成器加四个可选参数（唤醒度的个体方向与强度）。默认行为逐位不变，已用 SHA256 指纹验证。</td></tr>
+  <tr><td><code>personalize.py</code> / <code>emotion_measure.py</code> / <code>state_engine.py</code> / <code>config.py</code> / <code>app_loop.py</code></td><td>未动</td><td>一行没改。</td></tr>
+</table>
+
+<h2><span class="n">10</span>引文与来源等级</h2>
+
+<table>
+  <tr><th style="width:88px">等级</th><th>出处</th><th>本次用到的数字</th></tr>
+  <tr class="hi"><td><b>A · 同行评审</b></td><td>MDPI <i>Sensors</i> 26(17):5327（2026-08）<br>《Subject Identity Confounds qEEG Emotion Recognition on DEAP and DREAMER》</td><td>epoch-pooled 0.689／0.711 → participant-independent <b>0.493／0.447</b>；同批特征识别被试身份 <b>0.998</b>；不用脑电的预测器解释超出随机部分的 <b>42%~84%</b>；约 <b>40%</b> 特征跨被试方向反转；被试内个体化 DEAP valence <b>+0.092 AUC</b>（95% CI 0.029–0.157）、arousal 无可靠收益</td></tr>
+  <tr class="hi"><td><b>A · 同行评审</b></td><td><i>Frontiers in Human Neuroscience</i> 2025, 10.3389/fnhum.2025.1445763</td><td>跨被试+跨试次 LOSO：arousal <b>91.09%</b>、valence <b>88.13%</b>、四分类 <b>67.66%</b>（静态网络四分类仅 37.5%）</td></tr>
+  <tr><td><b>A · 同行评审</b></td><td>IEEE《EEG-Based Emotion Recognition: A Review and Emerging Paths》(11168214)</td><td>FAA 是效价最被验证的标记；高唤醒提升全局 β／γ 与 β/(α+θ)；绝对功率跨被试差异大、归一化有助泛化</td></tr>
+  <tr><td><b>B · 教科书级</b></td><td>二维情绪模型（Russell 环形模型）</td><td>效价 × 唤醒 两轴，四象限对应四种状态词</td></tr>
+  <tr><td><b>C · 需核实</b></td><td>Taylor &amp; Francis 2024《Multidomain Features for Emotion Recognition》</td><td>5 折 CV（未做被试分离）：valence 82.8%、arousal 82.3%、四分类 72.7% —— <b>非独立评估，数字偏乐观</b></td></tr>
+  <tr><td><b>C · 需核实</b></td><td><i>Journal of Carcinogenesis</i>（非主流期刊）</td><td>α/β 特征 + 随机森林四象限 78.5% —— 引用前须复核</td></tr>
+</table>
+
+<p style="font-size:13.4px;color:var(--ink3)">标注等级的意义：<b>A</b> 可直接写进方案；<b>B</b> 是公认框架、作背景说明；<b>C</b> 只能作旁证，引用前必须自己复核，且必须在文中注明其评估方式（是否做了被试分离）。</p>
+
+<div class="foot">
+  NeuroBloom · 判定层第二步 · 二维情绪判定（效价 × 唤醒度）<br>
+  全部数字为本机实跑，数据源为合成数据；真实数字须接 DEAP／DREAMER 后重跑。合成数据只能证明机制与代码路径，不能作为效应量预测。
+</div>
+
+</div>
+</body>
+</html>

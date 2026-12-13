@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个性化适配 · 大模型该放在哪，不该放在哪</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#26251f; --ink2:#5d5b52; --ink3:#8d8a80;
+    --line:#e4e1d9; --line2:#d2cec3;
+    --blue:#185fa5; --blue-bg:#e6f1fb; --blue-line:#b5d4f4;
+    --green:#0f6e56; --green-bg:#e1f5ee; --green-line:#9fe1cb;
+    --amber:#854f0b; --amber-bg:#faeeda; --amber-line:#fac775;
+    --red:#a32d2d; --red-bg:#fcebeb; --red-line:#f7c1c1;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:44px 26px 80px}
+  .kicker{font-size:12.5px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:29px;font-weight:600;margin:0 0 10px;letter-spacing:-.012em;line-height:1.32}
+  .sub{color:var(--ink2);font-size:15px;margin:0}
+  .rule{height:1px;background:var(--line);margin:30px 0}
+
+  h2{font-size:20px;font-weight:600;margin:46px 0 8px;letter-spacing:-.008em;
+    padding-top:20px;border-top:1px solid var(--line)}
+  h2 .n{color:var(--ink3);font-family:var(--mono);font-size:15px;margin-right:10px;font-weight:500}
+  h3{font-size:16px;font-weight:600;margin:26px 0 8px}
+  h4{font-size:14.5px;font-weight:600;margin:18px 0 6px;color:var(--ink)}
+  p{margin:0 0 12px;color:var(--ink2)}
+  p b,li b,td b{color:var(--ink);font-weight:600}
+  ul,ol{margin:0 0 12px;padding-left:22px;color:var(--ink2)}
+  li{margin-bottom:5px}
+
+  code{font-family:var(--mono);font-size:12.8px;background:#f1efe8;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:var(--ink)}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.8;background:#2c2c2a;color:#eae8e0;
+    border-radius:10px;padding:15px 17px;margin:10px 0 14px;overflow-x:auto;white-space:pre}
+  pre .cm{color:#9d9a90}
+
+  .lead{background:var(--blue-bg);border:1px solid var(--blue-line);border-radius:14px;
+    padding:20px 22px;margin:22px 0 8px}
+  .lead .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--blue);
+    text-transform:uppercase;margin-bottom:10px}
+  .lead p{color:#123f6b;font-size:14.2px;margin:0 0 9px}
+  .lead p:last-child{margin-bottom:0}
+  .lead b{color:#0a2b4a}
+
+  .warn{background:var(--red-bg);border:1px solid var(--red-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .warn .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--red);
+    text-transform:uppercase;margin-bottom:10px}
+  .warn p{color:#7a2222;font-size:14.2px;margin:0 0 9px}
+  .warn p:last-child{margin-bottom:0}
+  .warn b{color:#5c1515}
+
+  .note{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .note .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--amber);
+    text-transform:uppercase;margin-bottom:10px}
+  .note p{color:#6b4a14;font-size:14.2px;margin:0 0 9px}
+  .note p:last-child{margin-bottom:0}
+  .note b{color:#412402}
+
+  .ok{background:var(--green-bg);border:1px solid var(--green-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .ok .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--green);
+    text-transform:uppercase;margin-bottom:10px}
+  .ok p{color:#0b4f3e;font-size:14.2px;margin:0 0 9px}
+  .ok p:last-child{margin-bottom:0}
+  .ok b{color:#06301f}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(264px,1fr));gap:12px;margin:16px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:19px 21px}
+  .card .tier{font-size:11.5px;letter-spacing:.08em;font-weight:600;border-radius:99px;
+    padding:3px 10px;display:inline-block;margin-bottom:10px}
+  .card.t1 .tier{color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-line)}
+  .card.t2 .tier{color:var(--green);background:var(--green-bg);border:1px solid var(--green-line)}
+  .card.t3 .tier{color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-line)}
+  .card h3{margin:0 0 4px;font-size:16.5px}
+  .card .cost{font-size:12.6px;color:var(--ink3);margin:0 0 10px;font-family:var(--mono)}
+  .card ul{margin:0;padding-left:17px}
+  .card li{font-size:13.4px;margin-bottom:5px}
+  .card .verdict{font-size:13.2px;color:var(--ink2);border-top:1px dashed var(--line2);
+    margin-top:12px;padding-top:10px}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:13.1px;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  th{background:#f1efe8;text-align:left;font-weight:600;color:var(--ink);padding:9px 11px;
+    border-bottom:1px solid var(--line);font-size:12.3px}
+  td{padding:9px 11px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .yes{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+  .num{font-family:var(--mono);text-align:right;white-space:nowrap}
+
+  .tierbadge{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;
+    padding:1px 7px;font-family:var(--mono);white-space:nowrap}
+  .tb-a{background:#e1f5ee;color:#0f6e56;border:1px solid #9fe1cb}
+  .tb-b{background:#e6f1fb;color:#185fa5;border:1px solid #b5d4f4}
+  .tb-c{background:#faeeda;color:#854f0b;border:1px solid #fac775}
+
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12.8px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">NeuroBloom · 个性化适配架构</div>
+<h1>个性化适配：大模型该放在哪，不该放在哪</h1>
+<p class="sub">你说的是"让每个人 α/β 更精准地对应情绪状态"——这是<b>判定层</b>的问题。而我上一版讨论的是"用大模型生成引导语"，那是<b>文本层</b>。位置不同，答案完全不同。这份文档把两件事分开。</p>
+
+<div class="rule"></div>
+
+<div class="lead">
+  <div class="h">三句话结论</div>
+  <p><b>一、大模型不能放在"α/β → 情绪"这一步。</b>它没有这个映射，放进去就不可复现、不可验证，直接违反你自己定下的"必须可验证"口径。</p>
+  <p><b>二、让 α/β 更准地对应情绪，有三件事要做，三件都不需要大模型。</b>它们是统计与信号处理问题，而且其中一件成本极低、收益直接——我已经把它跑通了。</p>
+  <p><b>三、大模型真正的位置在"情绪状态 → 游戏内容"这一段。</b>也就是你说的"游戏个性化适配"。这一段样本充足、输出可结构化、效果可对照。</p>
+</div>
+
+<h2><span class="n">01</span>为什么大模型做不了"α/β → 情绪"</h2>
+
+<p>先把最容易走错的一步堵死。把 α/β 的数值塞进 prompt，让大模型输出情绪标签——这条路有四重障碍，任何一重都足以否掉它：</p>
+
+<h4>① 它真的没有这个映射</h4>
+<p>情绪与 α/β 的关系是<b>因人而异的统计关系</b>，不是一个可以从常识推出的语义关系。没有任何通用大模型被训练做过"给定任意人的枕区 α 功率绝对值，输出他的情绪状态"这件事。你让它答，它只会给你一段听起来合理的文字。</p>
+
+<h4>② 不可复现，也就不可验证</h4>
+<p>同一个数值、同一个问题，两次调用可能给出不同答案。而你的核心口径是"必须能报平衡准确率与混淆矩阵"。一个连确定性都没有的环节，算不出准确率。这一步一旦引入大模型，第 4 章那份验证体系就地失效。</p>
+
+<h4>③ 能从原始信号学表征的，是脑电基础模型，不是聊天模型</h4>
+<p>这个领域确实存在"用大模型处理脑电"的路线，但要认清它们是什么：</p>
+<table>
+  <tr><th style="width:130px">路线</th><th>做法</th><th style="width:150px">对你意味着什么</th></tr>
+  <tr><td><b>LaBraM / EEGPT / CBraMod</b></td><td>在数千小时公开脑电上自监督预训练，学通用表征，再在下游任务微调</td><td>需要预训练+微调的专用模型，不是能调 API 的东西</td></tr>
+  <tr><td><b>EEG-GPT</b></td><td>把脑电当成一种"外语"送进 LLM，做多任务指令微调。论文称用 2% 训练数据即可接近当时最优</td><td>注意"训练数据"三个字——它是要训练的</td></tr>
+  <tr><td><b>冻结主干 + 个体适配器</b></td><td>主干冻结，只训一个轻量适配器来吸收被试个体的延迟/幅度/噪声差异。论文明确说：简单的线性调整<b>不够</b></td><td>个体化被当作核心问题，且需要专门的适配器设计</td></tr>
+</table>
+<p>三条都属于"要训练、要算力、要工程"的路线，不在你三周内可交付的范围内，也不该占用你已有的接口。</p>
+
+<h4>④ 最有力的证据：一个和你同级别的项目已经把这条路走通了</h4>
+<div class="ok">
+  <div class="h">架构上的关键事实</div>
+  <p><b>MindMelody</b>（2026 年 5 月，华南理工本科生国家级大创项目，编号 202510561174）做的正是"脑电驱动的个性化干预"，架构是：</p>
+  <p><code>脑电 → 混合 Transformer-GNN 解码 → 效价-唤醒状态 + 局部情感轨迹 → 带检索增强的大模型 → 结构化干预计划（节奏/动态/配器）→ 音乐生成 → 闭环更新</code></p>
+  <p>它在 DEAP 上的跨被试解码精度：<b>效价 76.8%、唤醒度 72.4%</b>。</p>
+  <p><b>要看的不是这个数字，是大模型站在哪。</b>解码由 Transformer-GNN 负责；大模型拿到的是<b>已经解出来的状态</b>，输出的是<b>结构化的干预计划</b>。大模型从头到尾没有碰过原始信号。</p>
+  <p>这个位置划分不是保守，是这一领域目前能跑通的架构。</p>
+</div>
+
+<h2><span class="n">02</span>那让 α/β 更准地对应情绪，到底该做什么</h2>
+
+<p>三件事，按"性价比"排序。关键在第一条——它是三件里最简单、最被忽略、而且<b>不需要任何标注样本</b>的一件。</p>
+
+<div class="cards">
+  <div class="card t1">
+    <span class="tier">第一档 · 已实现</span>
+    <h3>把频带对齐到这个人</h3>
+    <p class="cost">成本：1 分钟闭眼静息 · 零标注</p>
+    <ul>
+      <li>每个人的 α 峰频率（PAF）在 <b>7–14 Hz</b> 之间浮动，由颅骨厚度、皮层折叠、电极—脑距离决定</li>
+      <li>固定用 8–13 Hz，PAF=8 的人有一部分 α 被算进 θ，PAF=13 的人有一部分被算进 β</li>
+      <li>文献名称：<b>frequency band misalignment</b></li>
+    </ul>
+    <p class="verdict">换算方式：α = PAF±2，θ = (PAF−6, PAF−2)，β = (PAF+2, PAF+15)。这是 MDPI 综述直接给出的实操建议，不用自己发明比例。</p>
+  </div>
+  <div class="card t2">
+    <span class="tier">第二档 · 已具备</span>
+    <h3>把基线对齐到这个人</h3>
+    <p class="cost">成本：随使用自动累积</p>
+    <ul>
+      <li>绝对功率人与人差几倍，必须按人标准化后比"相对水平"</li>
+      <li>你现有的 <code>state_engine.py</code> 已在线维护个体基线</li>
+      <li>改进方向：静息段做归一化锚点，而不是只靠在线 EMA 追</li>
+    </ul>
+    <p class="verdict">这一档你已经有了。要注意的是别让基线和判定互相污染——你现有代码里那条"只在接近中性时更新基线"的注释，就是这个坑的正确处理。</p>
+  </div>
+  <div class="card t3">
+    <span class="tier">第三档 · 需数据</span>
+    <h3>把判决界对齐到这个人</h3>
+    <p class="cost">成本：每类约 20–30 个标注样本</p>
+    <ul>
+      <li>用一个人群统一的分数线当界，只对少数人是最优的</li>
+      <li>迁移学习可以把标定需求从 100 次以上降到<b>每类 20–30 次</b>，同时维持 85–90%</li>
+      <li>少量样本下要防过拟合：手写逻辑回归比神经网络稳</li>
+    </ul>
+    <p class="verdict">这一档决定了"个体化标定协议"要采集多少自评。它是两条闭环之间唯一的瓶颈。</p>
+  </div>
+</div>
+
+<h3>三档合起来，就是一份可写进方案的"个体化标定协议"</h3>
+<pre><span class="cm"># 新用户首次使用的 6 分钟标定（写成产品流程，也是答辩时的一句话）</span>
+0–1 分钟   闭眼静息  →  估计 PAF、定义个体频带、记录静息基线
+1–6 分钟   状态诱发 + 自评  →  定个体判决界（每类约 20–30 个样本）
+此后       在线累积，边界缓慢更新
+
+<span class="cm"># 第 1 分钟产出的是"结构参数"，不需要任何标签；</span>
+<span class="cm"># 只有第 2 步需要人配合。这是它性价比高的原因。</span>
+</pre>
+
+<h2><span class="n">03</span>已经跑起来了：<code>band_calibrate.py</code></h2>
+
+<p>第一档我做完了，零依赖、纯标准库、五项自测全过。核心是三步：从静息段功率谱估出这个人的 PAF → 用 PAF 重定义 α/θ/β → 同一批数据跑固定频带与个体化频带的对照。</p>
+
+<h3>跑出来的数字（合成数据，4 位被试）</h3>
+<table>
+  <tr><th>被试</th><th class="num">PAF 真值</th><th class="num">估计值</th><th class="num">峰突出度</th><th class="num">α 泄漏率</th><th>含义</th></tr>
+  <tr><td>S01</td><td class="num">11.02</td><td class="num">11.02</td><td class="num">51.6</td><td class="num">0.1%</td><td>频带基本对得上</td></tr>
+  <tr><td>S02</td><td class="num">12.72</td><td class="num">12.72</td><td class="num">74.6</td><td class="num">31.4%</td><td><b>近三分之一 α 被切给了 β</b></td></tr>
+  <tr><td>S03</td><td class="num">12.58</td><td class="num">12.58</td><td class="num">47.0</td><td class="num">31.2%</td><td><b>同上</b></td></tr>
+  <tr><td>S04</td><td class="num">10.94</td><td class="num">10.94</td><td class="num">57.0</td><td class="num">0.1%</td><td>频带基本对得上</td></tr>
+</table>
+
+<p>"泄漏率"是这份工作里最值钱的一个数：<b>它在纯信号层面就测出来了，不需要任何情绪标签</b>。S02 和 S03 身上有 31% 的 α 能量被统计到了 β 里——他们两个人的 β 指标从一开始就是错的，而这件事在任何一张"平均准确率"的报表上都看不出来。</p>
+
+<h3>两条路的判别力对照</h3>
+<table>
+  <tr><th style="width:44%">方案</th><th class="num">被试内平衡准确率</th><th class="num">跨被试平衡准确率</th></tr>
+  <tr><td>A · 固定频带（α 8–13，θ 4–8，β 13–30）</td><td class="num">81.81%</td><td class="num">72.39%</td></tr>
+  <tr><td>B · 个体化频带（按各人 PAF 换算）</td><td class="num"><b>92.52%</b></td><td class="num"><b>82.68%</b></td></tr>
+  <tr><td><b>差值</b></td><td class="num yes">+10.71 pp</td><td class="num yes">+10.29 pp</td></tr>
+</table>
+
+<div class="warn">
+  <div class="h">这三处必须看清楚，否则这三个数字会被误用</div>
+  <p><b>① 估计误差 0.00 Hz 是假象。</b>合成静息段太干净了。真实脑电的 PAF 估计误差一般在 ±0.2–0.5 Hz（伪迹、肌电、峰形不规则），而估计误差会<b>直接吃掉一部分收益</b>。真机上的提升应当低于这里的数字。</p>
+  <p><b>② 跨被试还有 82.68%，是因为四位被试由同一套规则生成。</b>真实 LOSO 会掉到随机水平（≈50%）附近。频带对齐只修掉"特征失真"这一项，修不掉"别人的脑节律我模型没见过"——后者要靠第三档的校准样本。</p>
+  <p><b>③ 本次抽到的 PAF 恰好偏上</b>（10.9–12.7），所以泄漏率分成 31% 与 0.1% 两档。这是抽样结果，接真实数据后分布不同、数字会变，但机制不变。</p>
+  <p>结论：这份输出的用途是<b>证明机制成立、代码路径通、对照设计有效</b>，不是效应量预测。真实数字必须接 DEAP / DREAMER / SEED 后用同一脚本重跑。</p>
+</div>
+
+<h3>顺带踩到并修掉的一个真坑</h3>
+<div class="note">
+  <div class="h">值得写进过程记录</div>
+  <p>第一版我用矩形窗对整段 40 秒信号做一次变换。自测立刻打脸：给一段峰值在 <b>9.4 Hz</b> 的合成 α，估出来的 PAF 是 <b>11.75 Hz</b>——差 2.3 Hz，而且看着挺像回事。</p>
+  <p>查下去：40 秒 @128 Hz 共 5120 点，频率分辨率只有 <code>128/5120 = 0.025 Hz</code>，而我的分析网格步长是 0.25 Hz，等于每隔 10 个 DFT 零点取一个点。9.4 Hz 距左右网格点各 0.15 Hz，而 <code>0.15 × 5120 / 128 = 6</code>，恰好整数个周期——<b>左右两个网格点都读到精确的零，峰整个消失了</b>。谱里剩下的最高点只是一处噪声起伏。</p>
+  <p>修法：改用 Welch 法（Hann 窗 + 4 秒分段 + 50% 重叠 + 平均周期图），把主瓣展宽到约 1 Hz，峰必然被采到。改完估计误差 <b>0.003 Hz</b>。</p>
+  <p><b>这件事本身就是一条可以写进方案的技术判断</b>：脑电频谱分析里，"峰看不见"比"峰很小"危险得多，因为从图上根本看不出错。自测里现在有一条专门的回归测试锁住这一点。</p>
+</div>
+
+<h2><span class="n">04</span>大模型的三个合法位置</h2>
+
+<p>大模型不参与判定，但它在整条链上有真实的用处。按价值排序，第一个是你这句话真正指向的地方。</p>
+
+<table>
+  <tr><th style="width:26%">位置</th><th>输入 → 输出</th><th style="width:34%">为什么它在这里可验证</th></tr>
+  <tr>
+    <td><b>A · 干预策略生成</b><br><span class="yes">推荐</span></td>
+    <td>已判定的情绪状态（封闭词表）+ 个体历史 + 行为数据 → <b>结构化的游戏参数</b>（节奏 / 难度 / 音画 / 关卡）</td>
+    <td>输出是结构化的，不是散文。所以"策略符合度""目标状态达成度"都能客观计算，也能做"自适应 vs 固定"的对照。这正是 MindMelody 那个"结构化干预计划"的位置。</td>
+  </tr>
+  <tr>
+    <td><b>B · 标注采集的编排</b><br><span class="mid">有红线</span></td>
+    <td>负责提问与记录 → 提高自评的完成率与质量</td>
+    <td>个性化最大的瓶颈是"标注样本贵"。把生硬的"请做 9 点自评"变成对话式的，能显著降低脱落。<b>红线见下。</b></td>
+  </tr>
+  <tr>
+    <td><b>C · 表述层</b><br><span class="no">建议不用</span></td>
+    <td>内部状态 → 面向用户的情绪状态词</td>
+    <td>你已经有 <code>state_lexicon.py</code> 用<b>封闭词表</b>做这件事，每个词带量表出处。换成大模型自由遣词，等于把已经建好的红线体系拆掉。若要用，只能让它<b>从词表里选</b>，不能自己造词。</td>
+  </tr>
+</table>
+
+<div class="warn">
+  <div class="h">位置 B 的红线：标签污染</div>
+  <p>如果让大模型引导被试做自评，它<b>绝对不能</b>给出候选答案、不能暗示、不能替被试判断情绪。原因很直接：自评标签是你要用来训练和验证判定的<b>真值</b>。一旦这个真值是被大模型"聊"出来的，你就变成了在用大模型的判断去验证你自己的判定——而你还以为那是人类标注。</p>
+  <p>安全做法只有一条：<b>大模型只负责提问与记录，情绪的选项固定、由被试自己选，大模型看不到也不参与。</b></p>
+  <p>另外注意：位置 B 在<b>数据采集</b>里，不在判定里。它不违反"大模型不进入那三个框"——它进的是框之前的那一步。</p>
+</div>
+
+<h2><span class="n">05</span>两个闭环必须分开设计</h2>
+
+<p>这是这份文档里我最想让你注意的一条。<b>"个性化适配"其实是两个独立的闭环</b>，它们的样本量差两三个数量级，验证方式也完全不同。混在一起写，评审一句"你的效果提升是判定变准了，还是内容变好了？"就答不上来。</p>
+
+<table>
+  <tr><th style="width:22%">对比项</th><th>闭环 1 · 判定个体化</th><th>闭环 2 · 干预个体化</th></tr>
+  <tr><td><b>要解决什么</b></td><td>脑电 → 情绪状态</td><td>情绪状态 → 游戏内容</td></tr>
+  <tr><td><b>个体化的是什么</b></td><td>频带定义、基线、判决界</td><td>这个人对什么内容有反应</td></tr>
+  <tr><td><b>数据来源</b></td><td>脑电 + 自评量表</td><td>游戏内行为 + 主观反馈 + 脑电反应</td></tr>
+  <tr><td><b>样本量</b></td><td class="no">极贵：每人数十（每次自评才 1 个样本）</td><td class="yes">极便宜：每次游玩都在产生，可累计上千</td></tr>
+  <tr><td><b>合适的方法</b></td><td>统计标准化 + 小样本分类器</td><td>规则 / 多臂老虎机 / 策略生成</td></tr>
+  <tr><td><b>大模型</b></td><td class="no">不进入</td><td class="yes">可以在此发挥作用</td></tr>
+  <tr><td><b>怎么验证</b></td><td>被试内平衡准确率 + 混淆矩阵（必须报平衡准确率，不能只给一个数）</td><td><b>对照实验</b>：有自适应 vs 无自适应固定策略</td></tr>
+  <tr><td><b>各自的失败模式</b></td><td>跨被试掉到随机水平</td><td>变好是系统的功劳，还是游戏本身好玩</td></tr>
+</table>
+
+<div class="ok">
+  <div class="h">分开之后你会得到一个额外的好处</div>
+  <p>闭环 2 是"个性化适配"这个词真正指向的地方，而且它是<b>唯一能做出可见效果</b>的地方——因为样本充足。更重要的是，它的对照实验设计起来干净：同一批被试、同一个游戏，一组走自适应策略、一组走固定策略，比"目标状态达成度"。</p>
+  <p>这样你就同时有了两个独立的可验证指标：闭环 1 报准确率，闭环 2 报对照结果。这正是你原来那句"准确率怎么验证"遇到追问时最有底气的回答方式——<b>不是把一个问题答得更漂亮，而是把两个问题拆开分别答。</b></p>
+</div>
+
+<h2><span class="n">06</span>可引用的数字与出处</h2>
+
+<p>下表只收三类来源：<span class="tierbadge tb-a">同行评议</span> <span class="tierbadge tb-b">官方文档</span> <span class="tierbadge tb-c">实操博客</span>。核实过程中我看到的多篇"2026 免费额度横评"、CSDN 转载文里有大量对不上原始出处的内容，所以凡要写进方案的数字，一律按来源等级标注。</p>
+
+<table>
+  <tr><th style="width:38%">数字 / 结论</th><th style="width:16%">来源等级</th><th>出处与备注</th></tr>
+  <tr>
+    <td>IAF 在 <b>7–14 Hz</b> 变动，导致 frequency band misalignment</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>MDPI <i>Biomimetics</i>，Mapping EEG Metrics to Human Affective and Cognitive Models（跨学科范围综述）。原文把"IAF 变化导致频带错配"列为跨个体变异的首要来源之一。</td>
+  </tr>
+  <tr>
+    <td>个体化频带相对标准频带可提升效应量 <b>20–40%</b></td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上。适用场景是工作记忆负荷分类、认知老化评估、抑郁治疗反应预测——注意是这些任务上，不能直接搬到情绪识别。</td>
+  </tr>
+  <tr>
+    <td>PAF 估计：后部电极 + <b>60 秒</b>闭眼静息；α = PAF±2（窄）或 ±4（宽）；θ = PAF−6…PAF−2；β = PAF+2…PAF+15</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上。另建议用重心法或高斯拟合提高稳健性；峰不明确时回退固定频带并注明灵敏度下降。<code>band_calibrate.py</code> 的实现与这条一致。</td>
+  </tr>
+  <tr>
+    <td>迁移学习把标定需求从 <b>100+ 次</b>降到<b>每类 20–30 次</b>，维持 85–90%</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上。这是第三档"判决界个体化"的样本量依据。</td>
+  </tr>
+  <tr>
+    <td>被试内 <b>90%+</b> vs 跨被试 <b>70–80%</b>；域自适应到 80–85%；多模态到 85–90%</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上。用于解释"为什么两个协议的数字差这么多"，以及"多模态能把跨被试拉起来"。</td>
+  </tr>
+  <tr>
+    <td>心理健康筛查场景下 <b>70–75%</b> 可能已够用（用于筛出需随访者）</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上。这条对你有用：它给出"够用"的判据是按应用场景定的，不是越高越好。</td>
+  </tr>
+  <tr>
+    <td>跨被试解码：<b>效价 76.8% / 唤醒度 72.4%</b>（DEAP）</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>MindMelody，arXiv:2605.01235（2026-05），华南理工本科生国家级大创项目。可作为"当前同类系统能到什么水平"的锚点。</td>
+  </tr>
+  <tr>
+    <td>该系统的局限：用户研究规模小、短期、无临床对照、无长期验证</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>同上，作者自述。你后续写"局限与展望"时可以直接对应这几条，而不是泛泛而谈。</td>
+  </tr>
+  <tr>
+    <td>脑电基础模型：LaBraM 用约 <b>2500 小时</b>、约 20 个数据集自监督预训练</td>
+    <td><span class="tierbadge tb-a">同行评议</span></td>
+    <td>LaBraM（ICLR 2024）官方实现。用于说明"从原始信号学表征"是另一条技术路线，体量在预训练而非调用。</td>
+  </tr>
+  <tr>
+    <td>固定频段 68.2% → 个体化频段 73.8% → 动态重叠频段 76.4%</td>
+    <td><span class="tierbadge tb-c">实操博客</span></td>
+    <td>CSDN，SEED 数据集特征提取经验帖。方向与上面的综述一致，但<b>不可作为方案引用</b>——样本、协议、误差棒都没交代。列在这里是提醒你：这条数字只能当线索，不能当证据。</td>
+  </tr>
+</table>
+
+<h2><span class="n">07</span>要你拍板的三件事</h2>
+
+<table>
+  <tr><th style="width:34%">决定</th><th>选项与代价</th></tr>
+  <tr>
+    <td><b>一、个体化标定协议定不定为 6 分钟</b><br>（0–1 分钟静息 + 1–6 分钟诱发自评）</td>
+    <td>定了，G 那边界面就要按"静息 → 诱发 → 自评"三步留位置；不定，拖到 10.26 再改会动到游戏流程。这个我定不了，因为要权衡新用户上手成本。</td>
+  </tr>
+  <tr>
+    <td><b>二、大模型放在位置 A，还是 A+B</b></td>
+    <td>A 单独用：干净、可验证、无污染风险。A+B：能显著降低标注脱落（而标注正是最贵的资源），但需要额外纪律约束大模型在 B 里只提问不暗示。B 的收益真实存在，风险也是真的。</td>
+  </tr>
+  <tr>
+    <td><b>三、<code>state_engine.py</code> 的判据要不要换</b></td>
+    <td>现在它用"α/β 比 + 相对基线的 z 阈值"判定三类标签。要不要改成"个体频带特征 + 个体判决界"？<b>这是接口级改动，按你定的铁律要走 ADR。</b>我没有动它——它现在的形状是"演示用占位桩"，改成真判据需要先把判据定下来。</td>
+  </tr>
+</table>
+
+<div class="note">
+  <div class="h">两处"顺手也该改"的地方，我没动</div>
+  <p>① <code>emotion_measure.within_subject_protocol()</code> 的名字与行为不符：它实际是把<b>所有被试的数据混在一起</b>做 k 折，不是"被试内"。这个命名在答辩时会被追问，而且容易让人误读自己报的数字。改法有两条：改名，或者真的改成按被试分组切。两条都会影响已有输出，得你定。</p>
+  <p>② <code>emotion_measure.loso_protocol()</code> 带一个 <code>compact</code> 参数但函数体里没用它。是我这次读代码时看到的空参数，无害，但会误导后来人。</p>
+</div>
+
+<div class="foot">
+  <p>本轮改动：新增 <code>band_calibrate.py</code>。其余文件一行未动。</p>
+  <p>合成数据的所有结论均已标注"机制演示，非效应量预测"。真实数字待接入 DEAP / DREAMER / SEED 后用 <code>python3 band_calibrate.py --demo</code> 的同一套表格重跑对比。</p>
+</div>
+
+</div>
+</body>
+</html>

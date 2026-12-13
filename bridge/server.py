@@ -19,12 +19,15 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import os
 import re
+import secrets
 import signal
 import socket
 import time
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from datetime import datetime
 
@@ -33,9 +36,30 @@ from websockets.datastructures import Headers
 from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Response
 
-HOST = os.getenv("BRIDGE_HOST", "0.0.0.0")
+# ── 网安边界 · 第一层：监听范围 ────────────────────────────────
+# 默认只接本机回环。Unity / 控制台 / 回放 / EEG 服务本来全在同一台 Mac 上，
+# 所以收窄监听不会让任何现有功能失效。
+# 需要 Quest 或另一台电脑接入时（见 BrainBridge.cs 的 Tooltip），必须显式：
+#   BRIDGE_HOST=0.0.0.0  让服务愿意接外部网卡
+#   BRIDGE_ALLOW_FROM=... 让应用层防火墙愿意放这个来源（第二层）
+# 只开第一道、不放第二道，等于把随访量表摆到局域网里裸奔。
+HOST = os.getenv("BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.getenv("BRIDGE_PORT", "8765"))
 SEND_TIMEOUT = 1.0   # 广播给单个客户端的超时（秒）
+
+# ── 网安边界 · 第二层：应用层防火墙 ────────────────────────────
+LOCAL_PEERS = {"127.0.0.1", "::1", "localhost"}
+# 逗号分隔的 IP 或 CIDR，例：192.168.1.20,192.168.1.0/24
+ALLOW_FROM = [s.strip() for s in os.getenv("BRIDGE_ALLOW_FROM", "").split(",") if s.strip()]
+# 可选：导出与管理接口的口令。日常只读接口刻意不设口令，
+# 否则配了口令却没同步改前端，随访页会直接坏掉（违反"正常运营"）。
+BRIDGE_TOKEN = os.getenv("BRIDGE_TOKEN", "").strip()
+TOKEN_PATHS = {
+    "/follow.csv", "/control/demo", "/control/start", "/control/stop",
+    "/control/restart", "/device/connect", "/users", "/users/active",
+}
+# 可选：额外允许的网页来源（完整 origin），例：http://192.168.1.20:8899
+ALLOW_ORIGINS = [s.strip() for s in os.getenv("BRIDGE_ALLOW_ORIGIN", "").split(",") if s.strip()]
 
 STARTED_AT = time.time()
 PROCESS_PID = os.getpid()
@@ -129,14 +153,18 @@ def _state_summary() -> dict | None:
 
 
 def latest_report() -> Path | None:
-    """sessions/ 里最新的一份报告；还没跑过训练就返回 None。"""
+    """当前使用者目录里最新的一份报告；还没跑过训练就返回 None。
+
+    B5：默认使用者的目录仍是原来的 sessions/，所以老报告照样找得到。
+    """
     try:
-        if not SESSION_DIR.exists():
+        d = users.user_dir()
+        if not d.exists():
             return None
-        files = sorted(SESSION_DIR.glob("report-*.html"),
+        files = sorted(d.glob("report-*.html"),
                        key=lambda p: p.stat().st_mtime)
         return files[-1] if files else None
-    except OSError:
+    except (OSError, NameError):
         return None
 
 
@@ -235,9 +263,12 @@ from analysis.session_report import SessionRecorder  # noqa: E402
 # 随访量表：题目、计分、分层都放在 analysis/scales.py，桥接只负责收和存。
 from analysis.scales import (questionnaire as scale_form,  # noqa: E402
                              score_gad7, score_phq2, score_phq9, triage)
+# B5 · 简易多使用者档案：只管「谁在用、数据放哪」，不做账号/权限/云同步
+from analysis.user_store import UserStore, api as user_api  # noqa: E402
 
 SESSION_DIR = Path(os.getenv("SESSION_DIR", str(ROOT / "sessions")))
 session = SessionRecorder(SESSION_DIR)
+users = UserStore(SESSION_DIR)
 
 UNITY_TOGGLE = (
     'tell application "System Events" to tell process "Unity" '
@@ -448,8 +479,10 @@ def _eeg_last_error() -> str:
 # ── 随访量表（PHQ-2 / PHQ-9 / GAD-7） ───────────────────────
 # 隐私边界：这个文件只存「受试编号 + 作答 + 得分 + 分层 + 当时的脑电趋势」。
 # 不存姓名、电话、身份证、住院号 —— 编号由操作者自己编（默认 anon）。
-# 放 sessions/ 下和训练记录在一起，医院带走数据时只需拷这一个目录。
-SCALE_LOG = SESSION_DIR / "scales.jsonl"
+# 放当前使用者的数据目录下，和训练记录在一起，带走数据时只需拷这一个目录。
+# B5：改成函数，切换使用者后立即指向新目录（常量会在启动时被钉死）。
+def scale_log() -> Path:
+    return users.user_dir() / "scales.jsonl"
 
 # 只需要一个编号字符集，防止有人把姓名填进来还能被搜到
 _PID_OK = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
@@ -484,7 +517,7 @@ def _parse_scores(raw: str, n: int) -> list[int] | None:
 
 
 def _read_scales(limit: int = 20) -> list[dict]:
-    p = SCALE_LOG
+    p = scale_log()
     if not p.exists():
         return []
     rows: list[dict] = []
@@ -505,7 +538,7 @@ def _current_risk() -> dict:
     """当前脑电趋势里的分层（拿不到就返回 unknown，不编）。"""
     try:
         from analysis.trend import trend as _trend
-        snap = _trend() or {}
+        snap = _trend(users.user_dir()) or {}
         risk = snap.get("risk") or {}
         return {"level": risk.get("level"), "title": risk.get("title"),
                 "reasons": risk.get("reasons") or [],
@@ -524,7 +557,7 @@ def scales_snapshot() -> dict:
         "history": [{k: r.get(k) for k in ("t", "pid", "scores", "level", "label")}
                     for r in hist],
         "count": len(hist),
-        "file": SCALE_LOG.name,
+        "file": scale_log().name,
         "privacy": "只存编号与得分，不含姓名等身份信息",
     }
 
@@ -578,9 +611,11 @@ def scales_submit(params: dict) -> dict:
         "note": params.get("note", "")[:120],
     }
     try:
-        SCALE_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with SCALE_LOG.open("a", encoding="utf-8") as fh:
+        p = scale_log()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        _private_file(p)          # 量表原始作答：只给当前用户读写
         saved = True
     except OSError as e:                     # 写不进去也要把结果给医生看
         saved = False
@@ -881,13 +916,186 @@ async def control(action: str) -> dict:
     return {"ok": ok, "action": action, "steps": steps}
 
 
-async def process_request(connection, request):
-    """/status：握手前当成普通 HTTP 回掉，不走 WebSocket。
+# ── 网安边界 · 具体实现 ───────────────────────────────────────
+def _peer_ip(connection) -> str:
+    try:
+        return (connection.remote_address or ("", 0))[0] or ""
+    except Exception:  # noqa: BLE001
+        return ""
 
-    CORS 必须放开：控制台是 8899 端口，这个在 8765，属跨源。
-    只读、不含密钥，放开无风险。
+
+def _rule_matches(rule: str, addr) -> bool:
+    """白名单条目既支持单个 IP，也支持 CIDR 网段。"""
+    try:
+        if "/" in rule:
+            net = ipaddress.ip_network(rule, strict=False)
+            return addr.version == net.version and addr in net
+        return addr == ipaddress.ip_address(rule)
+    except ValueError:
+        return False
+
+
+def _ip_allowed(ip: str) -> bool:
+    if ip in LOCAL_PEERS:
+        return True
+    try:
+        addr = ipaddress.ip_address(ip.split("%")[0])   # 去掉 IPv6 的 %接口 后缀
+    except (ValueError, AttributeError):
+        return False
+    if addr.is_loopback:
+        return True
+    return any(_rule_matches(r, addr) for r in ALLOW_FROM)
+
+
+def _cors(request) -> list:
+    """CORS 只回显合法来源，不再对任何网页放行（原来是 '*'）。
+
+    控制台页面开在 8899 / 8877 等不同端口，也属跨源，
+    所以按「origin 的 host 是回环、或命中来源白名单」判，不写死端口。
+    """
+    try:
+        origin = request.headers.get("Origin", "") or ""
+    except Exception:  # noqa: BLE001
+        origin = ""
+    if not origin:
+        return []          # curl / Unity / 同机非浏览器请求本来就不需要 CORS
+    ok = origin in ALLOW_ORIGINS
+    if not ok:
+        try:
+            host = urlparse(origin).hostname or ""
+            addr = ipaddress.ip_address(host)
+            ok = addr.is_loopback or any(_rule_matches(r, addr) for r in ALLOW_FROM)
+        except (ValueError, TypeError):
+            ok = host == "localhost"
+    return ([("Access-Control-Allow-Origin", origin), ("Vary", "Origin")]
+            if ok else [])
+
+
+def _deny(request, status: int, reason: str, msg: str):
+    body = json.dumps({"ok": False, "error": msg}, ensure_ascii=False).encode("utf-8")
+    return Response(status, reason, Headers([
+        ("Content-Type", "application/json; charset=utf-8"),
+        ("Content-Length", str(len(body))),
+        ("Cache-Control", "no-store"),
+        *_cors(request),
+    ]), body)
+
+
+def _firewall(connection, request):
+    """所有 HTTP 接口与 WebSocket 握手的统一入口检查，返回 Response 即拦下。
+
+    websockets 的 process_request 在握手前调用：返回 None 才继续进 handler。
+    因此这一个函数同时覆盖 /follow.csv、/scales、/ws/video/sub 等全部通道，
+    不用在二十多个路由里各写一遍判断，也不会漏掉新加的接口。
     """
     path = request.path.split("?")[0].rstrip("/") or "/"
+    try:
+        headers = request.headers
+    except Exception:  # noqa: BLE001
+        headers = Headers()
+    peer = _peer_ip(connection)
+
+    # 浏览器预检：只回合法来源，且不触发任何业务动作
+    if headers.get("Access-Control-Request-Method"):
+        if not _ip_allowed(peer):
+            return _deny(request, 403, "Forbidden", "来源不在允许列表")
+        return Response(204, "No Content", Headers([
+            ("Access-Control-Allow-Methods", "GET, OPTIONS"),
+            ("Access-Control-Allow-Headers", "X-NB-Token, Content-Type"),
+            ("Access-Control-Max-Age", "600"),
+            ("Content-Length", "0"),
+            ("Cache-Control", "no-store"),
+            *_cors(request),
+        ]), b"")
+
+    # /privacy 只回防护配置、不含任何使用者数据，允许任何来源自查
+    if path == "/privacy":
+        return None
+
+    if not _ip_allowed(peer):
+        return _deny(request, 403, "Forbidden", "来源不在允许列表（本机或 BRIDGE_ALLOW_FROM）")
+
+    if BRIDGE_TOKEN and path in TOKEN_PATHS:
+        qs = parse_qs(urlparse(request.path).query)
+        given = headers.get("X-NB-Token") or (qs.get("token") or [""])[0] or ""
+        if not secrets.compare_digest(str(given), BRIDGE_TOKEN):
+            return _deny(request, 401, "Unauthorized", "该接口需要 BRIDGE_TOKEN")
+    return None
+
+
+def _private_file(p: Path) -> None:
+    """新建的数据文件只给当前用户读写。"""
+    try:
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+
+
+def _harden_data_dirs() -> list[str]:
+    """把本机数据目录收紧成 700、里面文件 600。
+
+    只做「本机其他账号读不到」这一层，不碰仓库代码、不改数据结构。
+    """
+    touched = []
+    for d in (SESSION_DIR, ROOT / ".data"):
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            os.chmod(d, 0o700)
+            for base, dirs, files in os.walk(d):
+                for name in dirs:
+                    try:
+                        os.chmod(os.path.join(base, name), 0o700)
+                    except OSError:
+                        pass
+                for name in files:
+                    try:
+                        os.chmod(os.path.join(base, name), 0o600)
+                    except OSError:
+                        pass
+            touched.append(str(d))
+        except OSError as exc:
+            print(f"[bridge] 数据目录加固跳过（{d}）：{exc!r}", flush=True)
+    return touched
+
+
+def privacy_snapshot() -> dict:
+    """给 /privacy 与自检工具用：只讲防护配置，绝不吐任何个人数据。"""
+    return {
+        "ok": True,
+        "listen": HOST,
+        "loopback_only": HOST in ("127.0.0.1", "localhost", "::1"),
+        "allow_from": ALLOW_FROM,
+        "allow_origins": ALLOW_ORIGINS,
+        "token_required": bool(BRIDGE_TOKEN),
+        "token_paths": sorted(TOKEN_PATHS),
+        "cors": "只回显回环 / 白名单来源，不再为 *",
+        "data_dirs": [str(SESSION_DIR), str(ROOT / ".data")],
+        "data_in_repo": False,
+        "note": "本响应只含防护配置，不含使用者名单、量表作答或任何会话数据。",
+    }
+
+
+async def process_request(connection, request):
+    """/status 等只读接口：握手前当成普通 HTTP 回掉，不走 WebSocket。
+
+    控制台在 8899/8877、桥接在 8765，属跨源，所以 CORS 要回显合法来源；
+    但不再用 '*' 对任意网页放行 —— 来源与 CORS 都由 _firewall / _cors 统一判。
+    """
+    blocked = _firewall(connection, request)
+    if blocked is not None:
+        return blocked
+
+    path = request.path.split("?")[0].rstrip("/") or "/"
+
+    # 防护自查：只回配置，不含任何使用者数据，便于现场核对与运维排障
+    if path in ("/privacy", "/privacy/"):
+        body = json.dumps(privacy_snapshot(), ensure_ascii=False).encode("utf-8")
+        return Response(200, "OK", Headers([
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Content-Length", str(len(body))),
+            ("Cache-Control", "no-store"),
+            *_cors(request),
+        ]), body)
 
     # 演示开关：只认本机调用，别让局域网里任何一台机器都能启动你的 Unity
     if path == "/control/demo":
@@ -899,7 +1107,7 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -915,7 +1123,7 @@ async def process_request(connection, request):
             return Response(403, "Forbidden", Headers([
                 ("Content-Type", "application/json; charset=utf-8"),
                 ("Content-Length", str(len(body))),
-                ("Access-Control-Allow-Origin", "*"),
+                *_cors(request),
             ]), body)
         action = path.rsplit("/", 1)[-1]          # start / stop / restart
         result = await control(action)
@@ -923,7 +1131,7 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -934,7 +1142,7 @@ async def process_request(connection, request):
             return Response(404, "Not Found", Headers([
                 ("Content-Type", "text/plain; charset=utf-8"),
                 ("Content-Length", str(len(body))),
-                ("Access-Control-Allow-Origin", "*"),
+                *_cors(request),
                 ("Cache-Control", "no-store"),
             ]), body)
         body = f.read_bytes()
@@ -942,7 +1150,7 @@ async def process_request(connection, request):
         headers = [
             ("Content-Type", "text/html; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]
         if download:
@@ -960,7 +1168,7 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -976,7 +1184,7 @@ async def process_request(connection, request):
             return Response(403, "Forbidden", Headers([
                 ("Content-Type", "application/json; charset=utf-8"),
                 ("Content-Length", str(len(body))),
-                ("Access-Control-Allow-Origin", "*"),
+                *_cors(request),
             ]), body)
         # websockets 的 Request 只暴露 path/headers，不读 body，
         # 所以参数走 query string（前端也是这么发的）。
@@ -988,7 +1196,7 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -1010,7 +1218,7 @@ async def process_request(connection, request):
             return Response(200 if ok else 400, "OK" if ok else "Bad Request", Headers([
                 ("Content-Type", "application/json; charset=utf-8"),
                 ("Content-Length", str(len(body))),
-                ("Access-Control-Allow-Origin", "*"),
+                *_cors(request),
                 ("Cache-Control", "no-store"),
             ]), body)
 
@@ -1036,24 +1244,25 @@ async def process_request(connection, request):
             return Response(503, "Unavailable", Headers([
                 ("Content-Type", "text/plain; charset=utf-8"),
                 ("Content-Length", str(len(body))),
-                ("Access-Control-Allow-Origin", "*"),
+                *_cors(request),
             ]), body)
         data = wav.read_bytes()
         return Response(200, "OK", Headers([
             ("Content-Type", "audio/wav"),
             ("Content-Length", str(len(data))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "max-age=600"),
         ]), data)
 
     if path in ("/trend", "/trend/"):
         from analysis.trend import trend as _trend
-        snap = await asyncio.get_running_loop().run_in_executor(None, _trend)
+        snap = await asyncio.get_running_loop().run_in_executor(
+            None, _trend, users.user_dir())
         body = json.dumps(snap, ensure_ascii=False).encode("utf-8")
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -1080,7 +1289,7 @@ async def process_request(connection, request):
             ("Content-Type", "text/csv; charset=utf-8"),
             ("Content-Disposition", 'attachment; filename="neurobloom-follow.csv"'),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -1090,7 +1299,7 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -1106,7 +1315,7 @@ async def process_request(connection, request):
                         "OK" if result.get("ok") else "Bad Request", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
@@ -1116,16 +1325,49 @@ async def process_request(connection, request):
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
+            ("Cache-Control", "no-store"),
+        ]), body)
+
+    # ── B5 · 简易多使用者档案 ──────────────────────────────
+    # 只认本机调用；websockets 的 Request 不读 body，参数一律走 query string。
+    # 例：/users?action=create&name=S01&note=...  ·  /users/active?uid=u_xxxx
+    if path in ("/users", "/users/", "/users/active", "/users/active/"):
+        peer = ""
+        try:
+            peer = (connection.remote_address or ("", 0))[0]
+        except Exception:  # noqa: BLE001
+            peer = ""
+        if peer not in ("127.0.0.1", "::1", "localhost"):
+            body = json.dumps({"ok": False, "error": "只允许本机调用"},
+                              ensure_ascii=False).encode("utf-8")
+            return Response(403, "Forbidden", Headers([
+                ("Content-Type", "application/json; charset=utf-8"),
+                ("Content-Length", str(len(body))),
+                *_cors(request),
+            ]), body)
+        qs = parse_qs(urlparse(request.path).query)
+        params = {k: v[0] for k, v in qs.items() if v}
+        action = "active" if "active" in path else params.get("action", "")
+        result = await asyncio.get_running_loop().run_in_executor(
+            None, user_api, users, action, params)
+        body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+        return Response(200 if result.get("ok") else 400,
+                        "OK" if result.get("ok") else "Bad Request", Headers([
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Content-Length", str(len(body))),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
 
     if path in ("/status", "/status/"):
-        body = json.dumps(status_snapshot(), ensure_ascii=False).encode("utf-8")
+        snap = status_snapshot()
+        snap["user"] = users.active()          # 控制台顶上那盏灯要显示"现在是谁"
+        body = json.dumps(snap, ensure_ascii=False).encode("utf-8")
         return Response(200, "OK", Headers([
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(body))),
-            ("Access-Control-Allow-Origin", "*"),
+            *_cors(request),
             ("Cache-Control", "no-store"),
         ]), body)
     return None
@@ -1154,6 +1396,22 @@ async def broadcast(clients: set, message: dict) -> None:
             print("[bridge] 丢弃一个无响应的客户端", flush=True)
 
 
+def sync_session_dir() -> None:
+    """B5：切换使用者后，把会话记录器挪到新目录。
+
+    先 finish() 收尾旧会话再改 out_dir，绝不能让两个人的窗口混进同一个 jsonl。
+    """
+    d = users.user_dir()
+    if session.out_dir == d:
+        return
+    try:
+        session.finish()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[session] 切换使用者前收尾失败（已忽略）：{exc!r}", flush=True)
+    session.out_dir = d
+    print(f"[users] 会话记录目录 → {d}", flush=True)
+
+
 async def eeg_handler(ws) -> None:
     eeg_clients.add(ws)
     print("[bridge] EEG 客户端接入", flush=True)
@@ -1174,6 +1432,7 @@ async def eeg_handler(ws) -> None:
                 text = (latest_guidance or {}).get("script")
                 if text and "guidance" not in snap:
                     snap["guidance"] = text
+                sync_session_dir()     # B5：先确认写进"当前使用者"的目录
                 session.record(snap)
             except Exception as exc:
                 print(f"[session] 记录失败（已忽略）：{exc!r}", flush=True)
@@ -1393,6 +1652,13 @@ def _shutdown(signum, frame):
 
 
 async def main() -> None:
+    # 启动即加固：数据目录 700、已有数据文件 600（本机其他账号读不到）。
+    # 先于任何接口对外服务，也先于 _autoconnect 派生子进程。
+    for _d in _harden_data_dirs():
+        print(f"[bridge] 数据目录已加固 700/600：{_d}", flush=True)
+    print(f"[bridge] 网安边界：监听 {HOST}:{PORT}，"
+          f"来源白名单 {ALLOW_FROM or '（仅本机）'}，"
+          f"导出/管理口令 {'已启用' if BRIDGE_TOKEN else '未启用'}", flush=True)
     for _sig in (signal.SIGTERM, signal.SIGINT):
         try:
             signal.signal(_sig, _shutdown)

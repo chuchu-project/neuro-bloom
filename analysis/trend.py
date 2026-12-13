@@ -85,8 +85,11 @@ def _load(path: Path) -> SessionStat | None:
     )
 
 
-def session_stats(limit: int = MAX_SESSIONS) -> list[SessionStat]:
-    files = sorted(SESSIONS_DIR.glob("session-*.jsonl"),
+def session_stats(limit: int = MAX_SESSIONS,
+                  sessions_dir: Path | str | None = None) -> list[SessionStat]:
+    # B5：传目录就只看该使用者的数据；不传就沿用原来的 sessions/（默认使用者）
+    d = Path(sessions_dir) if sessions_dir else SESSIONS_DIR
+    files = sorted(d.glob("session-*.jsonl"),
                    key=lambda p: p.stat().st_mtime)[-limit:]
     out = []
     for f in files:
@@ -96,8 +99,8 @@ def session_stats(limit: int = MAX_SESSIONS) -> list[SessionStat]:
     return out
 
 
-def trend() -> dict:
-    stats = session_stats()
+def trend(sessions_dir: Path | str | None = None) -> dict:
+    stats = session_stats(sessions_dir=sessions_dir)
     if not stats:
         return {"ok": True, "sessions": [], "risk": {
             "level": "unknown", "title": "还没有训练记录",

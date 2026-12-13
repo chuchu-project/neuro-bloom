@@ -380,8 +380,6 @@ b,strong{font-weight:600}
 </head>
 <body class="blind">
 <div id="toast" role="status"></div>
-<!-- A4 · demo 引导语语音包播放器：只在演示模式下播放预合成语音 -->
-<audio id="guideAudio" preload="none"></audio>
 <div class="shell">
   <aside class="side">
     <div class="brand">
@@ -880,18 +878,6 @@ b,strong{font-weight:600}
   }
   window.notice = notice;
 
-  /* A4 · 播放 demo 语音包里的一条引导语。
-     只在演示模式生效；浏览器拦自动播放就静默略过，文字引导照常显示。 */
-  function playGuideVoice(url) {
-    if (!demoOn || !url) return;
-    const a = $("guideAudio"); if (!a) return;
-    const src = "http://127.0.0.1:8765" + url;
-    if (a.src !== src) a.src = src;
-    try { a.currentTime = 0; } catch (_) {}
-    const p = a.play();
-    if (p && p.catch) p.catch(() => {});
-  }
-
   $("startBtn").addEventListener("click", () => {
     $("startBtn").disabled = true;
     $("startBtn").textContent = "启动中…";
@@ -1007,8 +993,7 @@ b,strong{font-weight:600}
     };
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.type === "guidance") { playGuideVoice(m.voice_url); return; }
-      if (m.type === "plant") return;
+      if (m.type === "guidance" || m.type === "plant") return;
       // 只有真板（board_id >= 0）才解锁页面；board_id = -1 或没有 board_id 一律锁着。
       if (typeof m.board_id === "number") {
         lastStateBoard = m.board_id;

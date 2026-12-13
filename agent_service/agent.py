@@ -9,8 +9,16 @@ import asyncio
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
+
+# B5：记忆按使用者分文件。agent_service 是独立进程，先把仓库根加进 sys.path，
+# 才能复用 analysis/user_store.py 里同一份「当前使用者」判定。
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from analysis.user_store import UserStore  # noqa: E402
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -23,8 +31,15 @@ BRIDGE_WS = os.getenv("BRIDGE_WS", "ws://127.0.0.1:8765/ws/world")
 # 默认锚定「仓库根/.data/memory.jsonl」（跟着脚本走，不跟着"当前工作目录"跑）——
 # 否则从仓库根启动和从 agent_service/ 启动会写到两个不同的文件，表现就是"记忆时有时无"。
 # 注意要指回已有的那份历史（仓库根 .data/ 下已经有 715KB 的旧记录），别另起炉灶。
-MEMORY_FILE = Path(os.getenv("MEMORY_FILE") or
-                    (Path(__file__).resolve().parent.parent / ".data" / "memory.jsonl"))
+_USER_STORE = UserStore(ROOT / "sessions")
+_MEM_OVERRIDE = os.getenv("MEMORY_FILE")
+
+
+def memory_file() -> Path:
+    """当前使用者的记忆文件：切换使用者后下一轮就生效，不用重启服务。"""
+    if _MEM_OVERRIDE:
+        return Path(_MEM_OVERRIDE)
+    return _USER_STORE.memory_file()
 
 client = OpenAI(
     api_key=os.getenv("SHUSHENG_API_KEY"),
@@ -50,8 +65,9 @@ def retrieve_knowledge(state: dict) -> list[str]:
 
 def remember(record: dict) -> None:
     """写入长周期记忆（患者档案/趋势）。"""
-    MEMORY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with MEMORY_FILE.open("a", encoding="utf-8") as f:
+    p = memory_file()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -133,11 +149,12 @@ def load_profile(limit: int = 400) -> dict:
 
     原来只有 remember() 在写、没有任何地方读 —— 等于记忆没生效。
     """
-    if not MEMORY_FILE.exists():
+    p = memory_file()
+    if not p.exists():
         return {}
     rows = []
     try:
-        with MEMORY_FILE.open(encoding="utf-8") as f:
+        with p.open(encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line:

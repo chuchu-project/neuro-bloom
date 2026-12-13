@@ -257,6 +257,7 @@ public class NeuroGarden : MonoBehaviour
             if (Mathf.Abs(pt.x - StreamX(pt.z)) < streamHalfWidth) continue;   // 溪底水下不种
 
             PlantAt(pt, 0f);
+            NeuroAmbienceLayers.PlayPlantAt(pt);  // 种花音效：三变体轮换，声像按落点左右
             Debug.Log("[GARDEN] 播种成功(" + source + ") 第" + _plants.Count + "株 位置(" +
                       Mathf.RoundToInt(pt.x * 100f) / 100f + ", " +
                       Mathf.RoundToInt(pt.y * 100f) / 100f + ", " +

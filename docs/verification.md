@@ -18,6 +18,8 @@
 | FR-05 训练会话与报告 | `bridge/server.py`、`analysis/session_report.py` | `/report`、`/report?download=1` 可用；报告含走势、通道质量、频带构成、左右不对称 | Implemented |
 | FR-06 随访量表与趋势 | `analysis/scales.py`、`trend.py`、`bridge/` | PHQ-2/9、GAD-7 计分与分层；第 9 题红线；`/follow.csv` 导出；趋势四级风险 | Implemented |
 | FR-07 演示模式与水印 | `eeg_service/`、`dashboard/` | 演示全程 `SIMULATED` 水印 + 橙色横幅；关闭即空态，无残留数字 | Implemented |
+| FR-08 分层环境音与交互事件音 | `UnityVR/Assets/Scripts/NeuroAmbienceLayers.cs`、`NeuroRainAudio.cs`、`NeuroGarden.cs` + `UnityVR/Assets/Resources/Audio/` | 代码与 11 条程序合成素材已就位；**待 Unity 实机验收**（本机无 Unity，未编译、未试听）：三档 2.6s 交叉淡化、画雨＝听雨、缺素材静默降级、绽放与种花事件音轮换及声像 | 代码就绪，待实机验收 |
+| FR-09 本机多使用者档案与数据隔离 | `analysis/user_store.py` + `bridge/` + `dashboard/` | `/users`、`/users/active` 可用；会话/报告/量表/趋势/记忆按使用者目录隔离；默认使用者沿用 `sessions/` | Implemented（接口级自测） |
 | 引导语（支撑） | `agent_service/agent.py` | 大模型生成 script，失败走 `pick_fallback`；只出文本，不写画面参数 | Implemented（降级路径已验证） |
 | 呼吸引导（支撑） | `dashboard/` 训练页 | 吸 4 s / 呼 6 s，6 次/分；倒计时为剩余秒数 | Implemented |
 
@@ -62,7 +64,7 @@ monotonic: True
 | 大模型同时生成引导语并驱动画面 | 改为只生成文本，画面参数由脑电链路单独写入 | 两个写入者会互相覆盖同一场景，行为不可复现 |
 | 使用 F3/F4 计算额区不对称（FAA） | 改为左右半球分组不对称，并在报告中说明不是 F3/F4 | 设备帽位无 F3/F4，套用名称会造成误读 |
 | 以「放松度」作为界面主指标 | 改为「α/β 指数」 | 与量表的效度关系未经验证，不宜用结论性命名 |
-| 计划中的云端多用户 | 移除 | 单机单治疗师场景已覆盖 MVP，账号体系带来合规负担 |
+| 计划中的云端多用户账号 | 改为**本机**多使用者档案与数据分目录（FR-09）；云端同步与登录鉴权仍移除 | 单机场景需要换人用，但账号体系带来合规负担 |
 
 ## 6. 复现方式
 

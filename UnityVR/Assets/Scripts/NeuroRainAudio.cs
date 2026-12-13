@@ -26,7 +26,14 @@ public class NeuroRainAudio : MonoBehaviour
     {
         Instance = this;
         _src = gameObject.AddComponent<AudioSource>();
-        _src.clip = NeuroRainNoise.Build();
+        // 60 秒无缝循环的素材雨声：01d 是程序合成、授权干净，听感与主版对齐到 2dB 内。
+        // 素材没随包发布时退回原来的 8 秒程序化噪声 —— 演示现场绝不能哑掉。
+        _src.clip = Resources.Load<AudioClip>("Audio/01d_rain_drizzle_60s");
+        if (_src.clip == null)
+        {
+            _src.clip = NeuroRainNoise.Build();
+            Debug.LogWarning("[RainAudio] 未找到 Audio/01d_rain_drizzle_60s，回退到 8 秒程序化雨声");
+        }
         _src.loop = true;
         _src.playOnAwake = false;
         _src.spatialBlend = 0f;         // 2D：雨声铺满整个场景，不需要空间化

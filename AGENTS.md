@@ -22,6 +22,7 @@
 - `world_params` 四键 `sunlight` / `fog` / `bloom` / `crystal`（0~1）不可改名，改名 Unity 全收 0。
 - 判定只有一处：`analysis/relax_axis.py`。不要在其他模块复制或重写公式。
 - `agent_service` 只输出引导语文本，不写画面参数。
+- 本机多使用者**不是账号系统**：`/users` 只认本机；默认使用者的目录必须是 `sessions/`，其他人走 `sessions/<uid>/`，切换前先 `session.finish()`。
 - `.env`、`sessions/`、`recordings/`、`.data/`、`UnityVR/Library/` 不入库；密钥只走 `.env`。
 
 ## 常用命令

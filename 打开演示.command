@@ -13,6 +13,15 @@
 #  然后切到 Unity 窗口，画面就会跟着脑电变（没自动进 Play 就手动点一下）。
 #  可用环境变量覆盖：NBL_BDF / NBL_REC_DIR / NBL_UNITY_APP / NBL_CONTROL_ROUNDS。
 #
+#  网安边界（默认最安全，同机演示什么都不用配）：
+#    桥接默认只听 127.0.0.1，局域网连不上，随访量表不会外泄。
+#    Unity 在 Quest / 另一台电脑时必须同时开两道门，缺一不可：
+#      export BRIDGE_HOST=0.0.0.0
+#      export BRIDGE_ALLOW_FROM=那台机器的IP      # 也支持 192.168.1.0/24
+#      export BRIDGE_ALLOW_ORIGIN=http://那台机器的IP:8899   # 那台也开控制台时
+#    想给导出 CSV / 改状态 / 切档案加口令：export BRIDGE_TOKEN=一段随机串
+#    详见 docs/security.md；自检：python3 tools/security_check.py
+#
 #  想停下来：回到这个黑窗口，按 Control+C —— 服务和查看会一起停干净。
 #  （Unity 窗口会留着，只是画面不再动了。）
 #

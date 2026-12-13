@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>α／β 与情绪分类的关系核查（NeuroBloom）</title>
+<style>
+  :root{
+    --ink:#1f2328; --ink2:#4b5157; --ink3:#7a8288;
+    --line:#e3e6ea; --bg:#fff; --bg2:#f7f8fa; --bg3:#f1f3f5;
+    --blue:#2f6fb5; --blue-bg:#eaf2fb;
+    --green:#3f7d34; --green-bg:#eaf3e5;
+    --amber:#9a6a10; --amber-bg:#fbf2e0;
+    --coral:#b4502a; --coral-bg:#fbeee8;
+    --purple:#5a4ba8; --purple-bg:#efedfa;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg2);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;}
+  .page{max-width:1020px;margin:0 auto;padding:48px 32px 80px;}
+  header.doc{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:30px;}
+  header.doc .kicker{font-size:13px;color:var(--ink3);letter-spacing:.06em;margin-bottom:10px;}
+  header.doc h1{font-size:27px;line-height:1.35;margin:0 0 10px;font-weight:600;letter-spacing:-.01em;}
+  header.doc .sub{font-size:14px;color:var(--ink2);}
+  .tags{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;}
+  .tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bg3);color:var(--ink2);border:1px solid var(--line);}
+  .tag.ok{background:var(--green-bg);color:var(--green);border-color:#cfe3c7;}
+  .tag.warn{background:var(--amber-bg);color:var(--amber);border-color:#eddcb8;}
+  .tag.no{background:var(--coral-bg);color:var(--coral);border-color:#f0d3c6;}
+  h2{font-size:19px;margin:46px 0 14px;padding-left:12px;border-left:4px solid var(--ink);font-weight:600;}
+  h2 .n{color:var(--ink3);font-weight:500;margin-right:8px;}
+  h3{font-size:15.5px;margin:28px 0 10px;font-weight:600;}
+  h4{font-size:14px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
+  ul,ol{margin:0 0 14px;padding-left:22px;} li{margin:5px 0;}
+  .lead{font-size:15px;color:var(--ink2);}
+  .callout{border-radius:10px;padding:16px 18px;margin:16px 0;background:var(--blue-bg);border:1px solid #cfe0f2;}
+  .callout .t{font-weight:600;margin-bottom:6px;font-size:14px;}
+  .callout.warn{background:var(--amber-bg);border-color:#eddcb8;} .callout.warn .t{color:var(--amber);}
+  .callout.danger{background:var(--coral-bg);border-color:#f0d3c6;} .callout.danger .t{color:var(--coral);}
+  .callout.good{background:var(--green-bg);border-color:#cfe3c7;} .callout.good .t{color:var(--green);}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:var(--bg3);font-weight:600;font-size:12.5px;color:var(--ink2);}
+  tr:last-child td{border-bottom:none;}
+  td.k{font-weight:600;white-space:nowrap;}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .sm{font-size:13px;color:var(--ink3);}
+  .hi{background:var(--green-bg);font-weight:600;}
+  .lo{color:var(--ink3);}
+  code{background:var(--bg3);padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;}
+  pre{background:#1f2328;color:#e8eaed;border-radius:10px;padding:14px 16px;overflow-x:auto;
+    font-size:12.5px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;margin:12px 0;}
+  pre .c{color:#9aa0a6;} pre .g{color:#8fd694;} pre .y{color:#e8c07d;}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:18px 0;}
+  .card > .h{font-size:16px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:2px;flex-wrap:wrap;}
+  .card .meta{font-size:13px;color:var(--ink3);margin-bottom:12px;}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;
+    border-radius:7px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:0 7px;}
+  .num.b{background:var(--blue);} .num.g{background:var(--green);}
+  .num.p{background:var(--purple);} .num.a{background:var(--amber);} .num.c{background:var(--coral);}
+  .expect{border-left:3px solid var(--green);background:var(--green-bg);border-radius:0 8px 8px 0;
+    padding:11px 15px;margin:12px 0;font-size:13.5px;}
+  .expect .t{font-weight:600;color:var(--green);margin-bottom:4px;font-size:13px;}
+  .check{list-style:none;padding-left:0;}
+  .check li{padding-left:26px;position:relative;margin:8px 0;}
+  .check li:before{content:"☐";position:absolute;left:4px;top:0;font-size:15px;color:var(--ink3);}
+  footer.foot{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3);}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <div class="kicker">NeuroBloom · 兴智杯医疗赛道（方向 5）· 情绪调节场景</div>
+  <h1>α 波和 β 波到底各管什么：一张分工表 + 一份可跑的核查结果</h1>
+  <div class="sub">回答的是「情绪分类和 α／β 是什么关系」。方法不是引一句话，而是<b>把每个指标单独拎出来量它自己的判别力</b>——配套脚本 <code>band_emotion_probe.py</code>。</div>
+  <div class="tags">
+    <span class="tag ok">α 系读唤醒，FAA 读效价</span>
+    <span class="tag ok">每个指标都报了效应量 + 相关系数 + 单特征平衡准确率</span>
+    <span class="tag warn">文中数字来自合成数据，不能作为研究结论</span>
+    <span class="tag">真实数据一条命令重跑同一张表</span>
+  </div>
+</header>
+
+<h2><span class="n">01</span>先给结论：谁能读什么</h2>
+
+<table>
+  <thead><tr><th style="width:26%">指标</th><th style="width:16%">主要指向</th><th>关系方向（怎么读）</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">枕区 α 功率</td>
+      <td><b>唤醒度</b></td>
+      <td>α 与皮层激活<b>负相关</b> —— α 越强越松弛，唤醒越高 α 越低。<b>方向是反的，别写错</b></td>
+    </tr>
+    <tr>
+      <td class="k">β−α 对数差<br><span class="sm">（就是 β/α 比）</span></td>
+      <td><b>唤醒度</b><br><span class="sm">四个里最强</span></td>
+      <td>紧张、激活时「β 升 + α 降」同时发生，两个方向叠加，所以这个组合比单看 β 灵敏得多。<b>它是本项目读唤醒的主力</b></td>
+    </tr>
+    <tr>
+      <td class="k">前额 α 不对称 FAA</td>
+      <td><b>效价</b></td>
+      <td>读的是左右<b>相对</b>差异（右−左），不是功率大小。偏正 ↔ 左前额活动相对更强 ↔ 趋近／正向；偏负 ↔ 回避／负向</td>
+    </tr>
+    <tr>
+      <td class="k">θ−β 对数差</td>
+      <td>次要</td>
+      <td>偏向困倦／走神与注意状态，跟情绪两个维度都不算强，<b>当辅助，别当主力</b></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout danger">
+  <div class="t">最容易搞错的一句：不能说「β 高 = 负面情绪」</div>
+  频带功率的大小对应的是<b>激活／唤醒水平</b>，不是情绪的正负。焦虑的人 β 高，是因为他唤醒高；看刺激视频的人 β 也可能高。要读「正负」，靠的是<b>左右对比（FAA）</b>，不是某个频带的绝对大小。<br>
+  <b>如果方案里出现「β 升高提示负面情绪」这类话，懂行的评委一眼就能看出没真读过文献。</b>
+</div>
+
+<h2><span class="n">02</span>为什么是这么分工的（机制，答辩要能讲）</h2>
+
+<ul>
+  <li><b>α 是「空闲节律」</b>：皮层越是被调用，α 越被压下去。所以 α 功率本质上是「激活水平的反面读数」——这就是为什么它跟唤醒度走，而且方向是反的。</li>
+  <li><b>β 是「忙碌节律」</b>：警觉、专注、紧张时上升。但因为肌电也挤在这个频段（见第 05 节的坑），单看 β 不稳，得靠「β 升而 α 降」这个组合形态来确认。</li>
+  <li><b>FAA 读的是左右差</b>：前额左右两侧分别跟趋近／回避两套动机系统相关。因为是<b>做差</b>，它天然抵消了「这个人整体 α 就比别人强」这种个体差异——这就是它跨被试表现相对稳的原因。</li>
+  <li><b>效价为什么难</b>：情绪的正负主要写在<b>空间不对称和跨脑区协同</b>里，不写在单个频带的能量里。这解释了文献里一个规律：<b>唤醒度普遍判得准，效价普遍判得差</b>。我们的结果也符合这个规律（见下一节）。</li>
+</ul>
+
+<h2><span class="n">03</span>实测输出：每个指标自己的判别力</h2>
+
+<p class="lead">跑 <code>python3 band_emotion_probe.py --demo</code> 得到。四个数字各看一件事：<b>效应量 d</b> 看方向与强弱、<b>相关系数 r</b> 看线性关联、<b>单特征平衡准确率</b> 才是「只用它」的真实业绩、<b>跨被试那一列</b>看能不能给陌生人用。</p>
+
+<div class="callout warn">
+  <div class="t">数据来源声明（必须先看这一条）</div>
+  下表来自 <code>emotion_measure.synth_records</code> 的<b>合成数据</b>，α／β 与两个维度的关系是<b>人工注入</b>的。<br>
+  所以它只证明两件事：<b>代码路径通</b>、<b>方向约定自洽</b>。<b>它不能当研究结论</b>。<br>
+  真实数字要等接上 DEAP／DREAMER／SEED 后用 <code>--csv</code> 重跑——<b>表格结构完全一样，可以直接替换</b>。
+</div>
+
+<h4>对「效价（正向／非正向）」</h4>
+<table>
+  <thead><tr><th style="width:28%">指标</th><th>均值(正向)</th><th>均值(非正向)</th><th>效应量 d</th><th>强弱</th><th>相关 r</th><th>单特征平衡准确率</th></tr></thead>
+  <tbody>
+    <tr class="hi">
+      <td class="k">α 前额不对称 FAA</td><td class="num">0.321</td><td class="num">−0.123</td><td class="num">1.20</td><td>大</td><td class="num">0.52</td><td class="num">77.6%</td>
+    </tr>
+    <tr class="lo">
+      <td class="k">β−α 对数差</td><td class="num">−0.175</td><td class="num">−0.130</td><td class="num">−0.21</td><td>小</td><td class="num">−0.11</td><td class="num">54.5%</td>
+    </tr>
+    <tr class="lo">
+      <td class="k">θ−β 对数差</td><td class="num">0.356</td><td class="num">0.339</td><td class="num">0.14</td><td>几乎没有</td><td class="num">0.07</td><td class="num">52.7%</td>
+    </tr>
+    <tr class="lo">
+      <td class="k">α 枕区功率</td><td class="num">−1.451</td><td class="num">−1.469</td><td class="num">0.11</td><td>几乎没有</td><td class="num">0.06</td><td class="num">53.6%</td>
+    </tr>
+  </tbody>
+</table>
+<p class="sm">要点：<b>只有 FAA 一个指标对效价有效</b>，其余三个都在 50% 随机线上下浮动。这是「效价靠不对称、不靠功率」的直接证据。</p>
+
+<h4>对「唤醒度（高／低）」</h4>
+<table>
+  <thead><tr><th style="width:28%">指标</th><th>均值(高)</th><th>均值(低)</th><th>效应量 d</th><th>强弱</th><th>相关 r</th><th>单特征平衡准确率</th></tr></thead>
+  <tbody>
+    <tr class="hi">
+      <td class="k">β−α 对数差</td><td class="num">0.032</td><td class="num">−0.359</td><td class="num">5.40</td><td>大</td><td class="num">0.94</td><td class="num">99.3%</td>
+    </tr>
+    <tr class="hi">
+      <td class="k">θ−β 对数差</td><td class="num">0.262</td><td class="num">0.443</td><td class="num">−2.31</td><td>大</td><td class="num">−0.76</td><td class="num">86.3%</td>
+    </tr>
+    <tr class="hi">
+      <td class="k">α 枕区功率</td><td class="num">−1.561</td><td class="num">−1.347</td><td class="num">−1.76</td><td>大</td><td class="num">−0.66</td><td class="num">80.9%</td>
+    </tr>
+    <tr class="lo">
+      <td class="k">α 前额不对称 FAA</td><td class="num">0.092</td><td class="num">0.130</td><td class="num">−0.09</td><td>几乎没有</td><td class="num">−0.04</td><td class="num">50.7%</td>
+    </tr>
+  </tbody>
+</table>
+<p class="sm">要点：<b>FAA 对唤醒完全无效（50.7%），但对效价最强（77.6%）；α／β 系指标反过来。</b>两张表交叉起来，就是第 01 节那张分工表的实测依据。</p>
+
+<h4>组合有没有增量</h4>
+<table>
+  <thead><tr><th style="width:34%">特征组合</th><th>维数</th><th>被试内平衡准确率</th><th>跨被试平衡准确率</th></tr></thead>
+  <tbody>
+    <tr><td class="k">效价：只用 FAA</td><td class="num">1</td><td class="num">77.6%</td><td class="num">74.5%</td></tr>
+    <tr><td class="k">效价：全部四个指标</td><td class="num">4</td><td class="num">76.3%</td><td class="num">69.8%</td></tr>
+    <tr><td class="k">唤醒：只用 β−α</td><td class="num">1</td><td class="num">99.3%</td><td class="num">99.3%</td></tr>
+    <tr><td class="k">唤醒：全部四个指标</td><td class="num">4</td><td class="num">98.7%</td><td class="num">96.1%</td></tr>
+  </tbody>
+</table>
+
+<div class="callout good">
+  <div class="t">这个结果值得写进方案</div>
+  <b>四个指标全部加进去，并没有比最强的单指标更高</b>（效价甚至低 1.3 个百分点）。这说明一个维度基本由对应那一个指标承载。<br>
+  这不是「特征太少」的缺陷，而是<b>能讲清为什么准</b>的优势：我们不需要 132 维黑箱，4 个有文献支撑、能解释方向的指标就够了。评委问「你为什么准」，你答的是机制；堆 132 维的人答不出来。
+</div>
+
+<h3>一个更有价值的观察：对数差／不对称类指标跨被试更稳</h3>
+<table>
+  <thead><tr><th>指标</th><th>被试内</th><th>跨被试</th><th>落差</th></tr></thead>
+  <tbody>
+    <tr><td class="k">β−α 对数差</td><td class="num">99.3%</td><td class="num">99.3%</td><td class="num">0</td></tr>
+    <tr><td class="k">θ−β 对数差</td><td class="num">86.3%</td><td class="num">82.5%</td><td class="num">−3.8</td></tr>
+    <tr><td class="k">FAA（做差）</td><td class="num">77.6%</td><td class="num">74.5%</td><td class="num">−3.1</td></tr>
+    <tr><td class="k">α 枕区功率（绝对值）</td><td class="num">80.9%</td><td class="num">71.8%</td><td class="num">−9.1</td></tr>
+  </tbody>
+</table>
+<p class="sm"><b>规律很清楚：凡是做差／取比值的指标，跨被试几乎不掉分；用绝对功率的那个掉得最多。</b>原因也很直白——每个人 α 的绝对水平不同（颅骨、阻抗、基线差异），一减一比就抵消了。<b>这条给了一个可写进方案的设计原则：优先用比值和不对称类特征，而不是绝对功率。</b></p>
+
+<h2><span class="n">04</span>怎么跑 / 拿到真实数据怎么接</h2>
+
+<pre><span class="c"># 立刻能跑（合成数据，2 秒出结果）</span>
+python3 band_emotion_probe.py --demo
+
+<span class="c"># 换规模再跑，看结论稳不稳</span>
+python3 band_emotion_probe.py --demo --subjects 6 --epochs 60
+
+<span class="c"># 导出标准特征表（可以直接当模板填，也可以用来交接格式）</span>
+python3 band_emotion_probe.py --demo --export-csv data/示例_特征表模板.csv
+
+<span class="c"># 拿到真实数据后：同一条命令，同一张表</span>
+python3 band_emotion_probe.py --csv data/deap_features.csv</pre>
+
+<h4>特征表的格式要求</h4>
+<pre>subject,valence,arousal,alpha_occ,faa,beta_minus_alpha,theta_minus_beta
+S01,1,1,-0.82,0.19,0.44,-0.61
+S02,0,1,-1.05,-0.22,-0.31,0.52</pre>
+<ul>
+  <li><code>valence</code> 必填，0／1（1 = 正向）；<code>arousal</code> 选填，没有就不出唤醒那一栏</li>
+  <li><code>subject</code> 选填，有就同时报跨被试那一列</li>
+  <li>其余列全部当特征，列名随意</li>
+</ul>
+
+<div class="callout warn">
+  <div class="t">接真实数据要先解决一件事：现在读不了 DEAP 的原始文件</div>
+  DEAP 的 <code>.dat</code> 是 pickle 包着 <b>numpy 数组</b>，DREAMER 的 <code>.mat</code> 也需要 scipy。<b>本工程是零依赖的，所以目前只能读出「形状」，拿不到数值。</b><br>
+  要真跑真实数据，得先装一次：<code>pip install numpy scipy</code>，然后写一个转换脚本把 DEAP 目录转成上面那张特征表。<b>这一步没做，第 03 节就永远是合成数据的数字。</b>
+</div>
+
+<h2><span class="n">05</span>三个必须知道的坑</h2>
+
+<table>
+  <thead><tr><th style="width:28%">坑</th><th>为什么危险 / 怎么防</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">肌电污染 β 和 γ</td>
+      <td>咬牙、皱眉、吞咽产生的肌肉电信号，主要能量就落在 <b>20 Hz 以上</b>——正好是 β／γ。结果就是「一咬牙 β 就高」，被误读成「唤醒上来了」。<b>防法</b>：① 加 45 Hz 以下低通；② 检查 β 突然尖峰是否与动作同时发生；③ 报告里把「β 升高」和「确认不是肌电」绑定说明</td>
+    </tr>
+    <tr>
+      <td class="k">眨眼污染前额 α</td>
+      <td>眨眼和眼球运动在前额通道产生低频大漂移，会同时污染 α 功率和 FAA。<b>FAA 就是拿前额两个点做差，最怕这个。</b><b>防法</b>：用有 EOG 通道的设备先做眼电校正；没有就加 1 Hz 高通并剔除大幅漂移段；<b>并主动在方案里写清这一步</b></td>
+    </tr>
+    <tr>
+      <td class="k">拿别人的基线去比</td>
+      <td>「α 功率 1.2」这个数字本身没有意义——有人天生就是别人的两倍。必须用<b>这个人自己的基线</b>做参照。<b>防法</b>：用 <code>state_engine.py</code> 里那套个体基线机制（基线漂移 bug 已经修过了：独立累计 <code>baseline_samples</code>，不能自指）</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="n">06</span>能直接搬进方案的三句话</h2>
+
+<div class="card">
+  <ol>
+    <li><b>特征设计</b>：「唤醒度由枕区 α 功率与 β−α 对数比共同刻画（β 升、α 降为同一激活事件的两个侧面）；效价由前额 α 不对称 FAA 刻画。<b>我们不使用单个频带的绝对功率来推断情绪正负</b>——已知频带功率主要反映激活水平，与效价无稳定线性关系。」</li>
+    <li><b>为什么特征少还敢报</b>：「在受控数据上，四个可解释指标的组合并未优于对应维度的最强单指标（唤醒 98.7% vs 99.3%，效价 76.3% vs 77.6%），说明<b>每个维度由各自的关键指标承载</b>。我们选择保留可解释性，而非堆叠特征维数。」</li>
+    <li><b>跨被试的应对写在这里</b>：「我们优先采用<b>比值与不对称类特征</b>（β−α、FAA），因为这类特征对个体绝对功率差异免疫——实测中它们跨被试落差 ≤ 4 个百分点，而绝对 α 功率落差达 9 个百分点。<b>这是我们在个体差异问题上给出的具体工程对策，而非事后解释。</b>」</li>
+  </ol>
+</div>
+
+<div class="callout">
+  <div class="t">第 1 句话还没变成事实</div>
+  「在受控数据上」现在指的是<b>合成数据</b>。这三句话要变成能对外讲的结论，前提是第 04 节那个转换脚本做完、在 DEAP 或 DREAMER 上重跑一遍。<b>在此之前，方案里引用这三个数字时必须注明来源是合成数据。</b>
+</div>
+
+<footer class="foot">
+  NeuroBloom · α／β 与情绪分类关系核查 · 配套脚本：<code>band_emotion_probe.py</code>（<code>--demo</code> / <code>--csv</code> / <code>--export-csv</code>）<br>
+  相关文件：《评审意见回应_聚焦情绪调节.html》（准确率怎么验证）、<code>emotion_measure.py</code>（特征层与判定层）、<code>state_engine.py</code>（个体基线）
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAP 真实数据首次接入 · 从跑通到看清</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#26251f; --ink2:#5d5b52; --ink3:#8d8a80;
+    --line:#e4e1d9; --line2:#d2cec3;
+    --blue:#185fa5; --blue-bg:#e6f1fb; --blue-line:#b5d4f4;
+    --green:#0f6e56; --green-bg:#e1f5ee; --green-line:#9fe1cb;
+    --amber:#854f0b; --amber-bg:#faeeda; --amber-line:#fac775;
+    --red:#a32d2d; --red-bg:#fcebeb; --red-line:#f7c1c1;
+    --purple:#534ab7; --purple-bg:#eeedfe; --purple-line:#cecbf6;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:44px 26px 80px}
+  .kicker{font-size:12.5px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:29px;font-weight:600;margin:0 0 10px;letter-spacing:-.012em;line-height:1.32}
+  .sub{color:var(--ink2);font-size:15px;margin:0}
+  .rule{height:1px;background:var(--line);margin:30px 0}
+  h2{font-size:20px;font-weight:600;margin:46px 0 8px;letter-spacing:-.008em;
+    padding-top:20px;border-top:1px solid var(--line)}
+  h2 .n{color:var(--ink3);font-family:var(--mono);font-size:15px;margin-right:10px;font-weight:500}
+  h3{font-size:16px;font-weight:600;margin:26px 0 8px}
+  h4{font-size:14.5px;font-weight:600;margin:18px 0 6px;color:var(--ink)}
+  p{margin:0 0 12px;color:var(--ink2)}
+  p b,li b,td b{color:var(--ink);font-weight:600}
+  ul,ol{margin:0 0 12px;padding-left:22px;color:var(--ink2)}
+  li{margin-bottom:5px}
+  code{font-family:var(--mono);font-size:12.8px;background:#f1efe8;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:var(--ink)}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.8;background:#2c2c2a;color:#eae8e0;
+    border-radius:10px;padding:15px 17px;margin:10px 0 14px;overflow-x:auto;white-space:pre}
+  pre .cm{color:#9d9a90}
+  pre .hl{color:#9fe1cb}
+  .lead{background:var(--blue-bg);border:1px solid var(--blue-line);border-radius:14px;
+    padding:20px 22px;margin:22px 0 8px}
+  .lead .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--blue);
+    text-transform:uppercase;margin-bottom:10px}
+  .lead p{color:#123f6b;font-size:14.2px;margin:0 0 9px}
+  .lead p:last-child{margin-bottom:0}
+  .lead b{color:#0a2b4a}
+  .warn{background:var(--red-bg);border:1px solid var(--red-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .warn .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--red);
+    text-transform:uppercase;margin-bottom:10px}
+  .warn p{color:#7a2222;font-size:14.2px;margin:0 0 9px}
+  .warn p:last-child{margin-bottom:0}
+  .warn b{color:#5c1515}
+  .note{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .note .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--amber);
+    text-transform:uppercase;margin-bottom:10px}
+  .note p{color:#6b4a14;font-size:14.2px;margin:0 0 9px}
+  .note p:last-child{margin-bottom:0}
+  .note b{color:#412402}
+  .ok{background:var(--green-bg);border:1px solid var(--green-line);border-radius:14px;
+    padding:20px 22px;margin:18px 0 8px}
+  .ok .h{font-size:11.5px;letter-spacing:.09em;font-weight:600;color:var(--green);
+    text-transform:uppercase;margin-bottom:10px}
+  .ok p{color:#0b4f3e;font-size:14.2px;margin:0 0 9px}
+  .ok p:last-child{margin-bottom:0}
+  .ok b{color:#06301f}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(264px,1fr));gap:12px;margin:16px 0 8px}
+  .card{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:19px 21px}
+  .card .tier{font-size:11.5px;letter-spacing:.08em;font-weight:600;border-radius:99px;
+    padding:3px 10px;display:inline-block;margin-bottom:10px}
+  .card.t1 .tier{color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-line)}
+  .card.t2 .tier{color:var(--green);background:var(--green-bg);border:1px solid var(--green-line)}
+  .card.t3 .tier{color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber-line)}
+  .card.t4 .tier{color:var(--red);background:var(--red-bg);border:1px solid var(--red-line)}
+  .card h3{margin:0 0 4px;font-size:16.5px}
+  .card .cost{font-size:12.6px;color:var(--ink3);margin:0 0 10px;font-family:var(--mono)}
+  .card ul{margin:0;padding-left:17px}
+  .card li{font-size:13.4px;margin-bottom:5px}
+  .card .verdict{font-size:13.2px;color:var(--ink2);border-top:1px dashed var(--line2);
+    margin-top:12px;padding-top:10px}
+  table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:13.1px;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  th{background:#f1efe8;text-align:left;font-weight:600;color:var(--ink);padding:9px 11px;
+    border-bottom:1px solid var(--line);font-size:12.3px}
+  td{padding:9px 11px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .yes{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+  .num{font-family:var(--mono);text-align:right;white-space:nowrap}
+  .hi{background:#fdfdf7}
+  .big{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--ink)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:11px;margin:20px 0 6px}
+  .kpi{background:var(--card);border:1px solid var(--line2);border-radius:13px;padding:15px 17px}
+  .kpi .v{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1.2}
+  .kpi .k{font-size:12.2px;color:var(--ink3);margin-top:5px;line-height:1.5}
+  .kpi.r .v{color:var(--red)} .kpi.g .v{color:var(--green)} .kpi.b .v{color:var(--blue)}
+  .kpi.a .v{color:var(--amber)}
+  figure{margin:18px 0 22px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:18px 18px 12px}
+  figcaption{font-size:12.5px;color:var(--ink3);margin-top:8px;line-height:1.6}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12.8px;color:var(--ink3)}
+  .tag{display:inline-block;font-size:11.5px;border-radius:99px;padding:2px 9px;
+    font-weight:600;margin-right:6px}
+  .tag.must{background:var(--red-bg);color:var(--red);border:1px solid var(--red-line)}
+  .tag.stop{background:#eeeceb;color:var(--ink2);border:1px solid var(--line2)}
+  .tag.ask{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">NeuroBloom · 兴智杯医疗赛道 · 判定层工程记录</div>
+<h1>DEAP 真实数据首次接入：从「跑通」到「看清这条路走到哪」</h1>
+<p class="sub">把下载下来的 32 人真脑电接进 <code>emotion_map.py</code>，四道自检全过，然后得到了一组<strong>否定结论</strong> —— 而否定结论比预想的更有用。</p>
+
+<div class="lead">
+  <div class="h">先说结论</div>
+  <p><b>接进去了，而且接干净了。</b>DEAP 的 32 人 × 40 试次真脑电已经能驱动完整判定链，四道数据自检全部通过，特征提取与纯 Python 版逐位等价（最大偏差 8.9e-15）。</p>
+  <p><b>但准确率是 50%。</b>而且这一轮<strong>不是「方法没调好」，是这条特征族在这份数据上真的读不出情绪</strong>。三个独立证据指向同一个结论：</p>
+  <p>① 139 个特征里，<b>0 个</b>达到「|d|≥0.30 且方向一致率≥70%」这条最低可用线；<br>
+     ② 识别「这是谁」的准确率 <b>99.3%</b>，读情绪的准确率 <b>50.6%</b> —— 同一批特征；<br>
+     ③ 在另一半人身上挑出的「最优 9 个特征」比「最差 9 个特征」还低 <b>0.58pp</b> —— 特征选拔完全没有可迁移性。</p>
+  <p><b>最有价值的一条：不要再花时间在 139 维里调特征了。</b>这件事今天被证伪了，可以用一个决定性的实验交代给评委，省下的是两周工时。</p>
+</div>
+
+<div class="kpis">
+  <div class="kpi r"><div class="v">0 / 139</div><div class="k">达到最低可用效应线的特征数（效价与唤醒度都是 0）</div></div>
+  <div class="kpi b"><div class="v">99.3%</div><div class="k">识别「这是谁」的准确率（随机 3.1%）</div></div>
+  <div class="kpi a"><div class="v">50.6%</div><div class="k">读情绪的平衡准确率（策略 E，每类 4 试次）</div></div>
+  <div class="kpi r"><div class="v">−0.58pp</div><div class="k">最优特征组 − 最差特征组（应为正，实为负）</div></div>
+</div>
+
+<div class="rule"></div>
+
+<h2><span class="n">01</span>数据在哪，怎么确认它真的是 DEAP</h2>
+
+<p>你下载的那份在 <code>/Users/fz/Downloads/deap-dataset</code>，3.1 GB，32 个 <code>s01.dat … s32.dat</code>，另有 <code>Metadata/participant_ratings.xls</code> 和 MIDI 刺激文件。接入前先跑了四道自检 —— 每一道对应一类「代码跑通了但其实全错」。</p>
+
+<table>
+  <tr><th style="width:15%">自检</th><th style="width:36%">在验什么</th><th>结果</th></tr>
+  <tr><td><b>① 数据完整性</b></td><td>形状、通道数、采样率、基线长度、外周通道量纲</td><td class="yes">通过 —— <code>(40, 40, 8064)</code>，40 导 = 32 EEG + 8 外周，128 Hz × 63 秒，前 3 秒为基线。体温通道标准差 <b>0.0291</b>，这是「是不是真 DEAP」最好用的指纹</td></tr>
+  <tr><td><b>② 标签真值</b></td><td>逐位比对 <code>.dat</code> 自带 labels 与官方自评表</td><td class="mid">发现问题并绕开 —— 见下节</td></tr>
+  <tr><td><b>③ 通道顺序</b></td><td>几何上近的电极，信号应当更相关（秩相关应为负）</td><td class="yes">通过 —— 官方顺序 <b>−0.2370（−4.2σ）</b>，随机打乱 200 次为 0.0000 ± 0.0566，三个竞争版本只有 −0.134/−0.119/−0.098</td></tr>
+  <tr><td><b>④ 预处理与 α 峰</b></td><td>是否真的是 4–45 Hz 带通；α 峰还能不能找出来</td><td class="mid">带通确认，α 峰暴露一个真问题 —— 见下节</td></tr>
+</table>
+
+<h2><span class="n">02</span>三道坑：每一道都对应一类「跑通了但其实全错」</h2>
+
+<h3>坑一 · <code>.dat</code> 自带的效价标签是坏的</h3>
+
+<p>第一次接进去时，.dat 里读出来的效价是 1.29，官方自评表写的是 7.71。差点以为下载到假数据。逐位审计 1280 行之后看清了结构：</p>
+
+<pre>逐位比对 1280 行（32 被试 × 40 试次）：
+  与官方表完全相同        :   841 行 ( 65.7%)
+  恰好等于 9 − 官方值     :   439 行 ( 34.3%)
+  两者都不是              :     0 行 (  0.0%)
+
+Dominance / Liking 两列：32/32 被试逐位完全相同
+Valence / Arousal 两列：只有部分行对得上
+两者的逐试次秩相关中位数: −0.107</pre>
+
+<p>也就是说，<b>对每一行，.dat 里的效价要么等于官方值、要么正好是 9 减去官方值</b>。「9 − x」是把这个评分关于中性点 4.5 做折叠 —— 折叠之后只剩下「离中性点多远」，<span class="no">正负方向被抹掉了</span>。拿它当标签，等于把「愉悦 / 不悦」这一对最难分的类别故意做成不可分。</p>
+
+<div class="note">
+  <div class="h">这条要写进报告</div>
+  <p>这大概是这份二次发布在某个环节把评分二值化后又写回了原数组。它不是下载错误，是<b>数据源本身的坑</b>，而且是最阴险的那类：形状对、通道对、数值范围也像模像样，只有把两列并排比才看得出。</p>
+  <p><b>动作</b>：<code>deap_prepare.py --check</code> 把这一条做成了固定闸门（② 标签真值），任何人重新拉数据都会先撞到它。所有训练标签一律从 <code>Metadata/participant_ratings.xls</code> 读。</p>
+</div>
+
+<h3>坑二 · 为什么没做「α 后部优势」这个直觉检验</h3>
+
+<p>验证通道顺序，最直觉的做法是看枕区 α 是不是最强。这个检验在这份数据上<strong>没有鉴别力</strong>：DEAP 被试睁着眼看视频，α 被视觉输入阻断，前额和颞区的肌电反而占优 —— 用它筛会得到错误结论。</p>
+
+<p>换成一个不依赖节律的检验：<b>电极在头皮上离得越近，信号相关性应该越高</b>，于是「几何距离」与「信号相关」的秩相关应当为负。</p>
+
+<table>
+  <tr><th>候选顺序</th><th class="num">检验量</th><th class="num">相对随机基准</th></tr>
+  <tr class="hi"><td><b>经典 / 官方</b></td><td class="num"><b>−0.2370</b></td><td class="num yes"><b>−4.2σ</b></td></tr>
+  <tr><td>CSDN 变体</td><td class="num">−0.1341</td><td class="num">−2.4σ</td></tr>
+  <tr><td>Geneva 变体</td><td class="num">−0.1190</td><td class="num">−2.1σ</td></tr>
+  <tr><td>右半区镜像</td><td class="num">−0.0979</td><td class="num">−1.7σ</td></tr>
+  <tr><td>随机打乱 200 次</td><td class="num">0.0000</td><td class="num">标准差 0.0566，最负 −0.1288</td></tr>
+</table>
+
+<p>官方顺序既显著优于随机基准，也优于三个竞争版本。通道顺序可信 —— 这件事必须单独证明，因为<b>顺序错一位，所有前额 α 差值的符号都会错</b>，而结果依然是「跑通了」。</p>
+
+<h3>坑三 · α 峰在 22 / 32 位被试身上根本不可辨识</h3>
+
+<p>本项目的个体化第一级是「按个体 α 峰值频率重定义频带」。DEAP 上把这套估计器一跑，结果很难看：</p>
+
+<pre>峰落在搜索区间端点上（PAF = 7.0，即只在读 1/f 斜率）：22/32
+通过全部三条判据（突出度 + 非端点 + 局部极大）：10/32</pre>
+
+<p>为什么重要：<b>我们的游戏同样是屏幕交互（睁眼），这条限制直接适用，不是 DEAP 的个案。</b>一个只看「峰 / 中位数」的估计器，在 1/f 斜率上永远把最低频点报成峰 —— 看上去「有值」，其实全是假的。所以估计器必须显式判「端点 / 非局部极大」为不可靠，不可靠就回退固定频带，不能默默用一个假 PAF 去重定义所有频带。</p>
+
+<div class="ok">
+  <div class="h">由这件事直接得到的协议改动（最高性价比的一条）</div>
+  <p>标定协议里的静息段改成 <b>闭眼</b>，1 分钟就够。睁眼状态下 α 被阻断，个体化第一级整体失效；闭眼能让 22 个「回退」里的人大部分变成「可估计」。</p>
+  <p>这条不需要改任何架构、不需要新硬件，只是让被试多闭一分钟眼 —— 但它决定了五级阶梯里的第一级（个体化频带）到底启不启用。</p>
+</div>
+
+<h2><span class="n">03</span>真实数据跑出来的五张表</h2>
+
+<p>同一套代码、同一个算法，只把数据源从合成换成 DEAP。<code>--source deap</code> 走的是<strong>预计算特征表</strong>（<code>data/deap_blocks.csv</code>，13.0 MB，11520 行 × 145 列，32 人 × 40 试次 × 6 个任务窗 + 3 个静息窗）。实验耗时 69 秒。</p>
+
+<h3>表 1 · 交叉矩阵：对照组赢了</h3>
+
+<table>
+  <tr><th>目标</th><th class="num">效价组<br><span style="font-weight:400;color:var(--ink3)">前额 α 差值</span></th><th class="num">唤醒组<br><span style="font-weight:400;color:var(--ink3)">全局 β / α</span></th><th class="num">对照组<br><span style="font-weight:400;color:var(--ink3)">枕区 γ，与情绪无关</span></th></tr>
+  <tr><td><b>效价</b>（愉悦 ↔ 不悦）</td><td class="num">50.38%</td><td class="num">52.55%</td><td class="num no"><b>55.32%</b></td></tr>
+  <tr><td><b>唤醒度</b>（激动 ↔ 平静）</td><td class="num">50.03%</td><td class="num">51.04%</td><td class="num">49.90%</td></tr>
+</table>
+
+<p>合成数据上这张表的对角线是 <b>87.34% / 78.98%</b>，非对角和对照都在 50% 附近 —— 干净利落的机制分离。真实数据上对角线掉到 50%，而且<b>效价这一行的最高分是「与情绪无关」的对照组</b>。</p>
+
+<p>这条对照组的用处就在这儿。它的绝对值不是噪声，而是「这套流程能凭空造出多少准确率」的下限。它比真特征组还高，说明这套流程在真实数据上<b>认人比读情绪更在行</b>。</p>
+
+<div class="note">
+  <div class="h">口径提醒</div>
+  <p>表 1 用的是样本量档位里<b>最大的那一档</b>（此处每类 16 个标注试次），表 2~5 用的是 <code>--at</code> 指定的横截面档位（此处 4）。两者默认并不相同 —— 这条以前只写在代码里，现在表头已经分别标出。答辩时若被要求「两张表互相印证」，务必先说清口径。</p>
+</div>
+
+<h3>表 2 · 五级阶梯：群体档已经死了</h3>
+
+<table>
+  <tr><th>级别</th><th class="num">效价</th><th class="num">唤醒度</th></tr>
+  <tr><td>A 群体基线（不做任何个体化）</td><td class="num">49.54%</td><td class="num">50.08%</td></tr>
+  <tr><td>B ＋ 个体归一化（零标注）</td><td class="num">49.57%</td><td class="num">50.94%</td></tr>
+  <tr><td>C ＋ 个体判决阈值</td><td class="num">49.71%</td><td class="num">51.03%</td></tr>
+  <tr><td>D ＋ 个体权重（全量拟合）</td><td class="num">50.63%</td><td class="num">50.41%</td></tr>
+  <tr class="hi"><td><b>E ＋ 收缩（原推荐档）</b></td><td class="num"><b>50.61%</b></td><td class="num"><b>50.86%</b></td></tr>
+  <tr><td colspan="3" style="color:var(--ink3);font-size:12.6px">免费档（B−A）：效价 +0.03pp / 唤醒度 +0.85pp　　收缩档（E−B）：效价 +1.04pp / 唤醒度 −0.07pp</td></tr>
+</table>
+
+<p>合成数据上 A 档是 71.57% / 68.93%，个体化能再加十几到二十几个百分点。真实数据上<b>每一级都在 50% 附近徘徊，级差全部在 ±1pp 以内</b>。</p>
+
+<p>更关键的是那个「必须先看的判据」：<b>群体模型本身失效了</b>（A 档 ≈ 50%）。这直接推翻了一条我们原来打算照搬的结论 —— 「收缩总不亏」。收缩的数学含义是把个体权重拉向群体均值；当群体均值本身是噪声时，收缩就是在往一个无效的方向拉。正确动作是<b>关掉收缩（κ=1，直接用个体权重）</b>。</p>
+
+<div class="ok">
+  <div class="h">由此得到一条可执行的接口决策</div>
+  <p>给 <code>personalize.py</code> 的收缩加一个前置开关：<b>A 档群体基线先用留出数据测一次，≤55% 就不做收缩</b>。合成数据下这个开关恒为「开」（A 档 71.57%），真实数据下恒为「关」—— 两种情况都能自动走对路，不用人工判断。</p>
+</div>
+
+<h3>表 3 · 四象限：这次真的算出来了</h3>
+
+<p>四象限需要两路共用同一批切分才能配对。这一轮修好采样单位之后配对成立了（上一轮因为单类校准集被静默丢弃，这张表直接打印「数据不足以做配对分析」）。</p>
+
+<table>
+  <tr><th>真值 → 预测</th><th class="num">平静</th><th class="num">有活力</th><th class="num">低落</th><th class="num">紧张</th><th class="num">召回</th></tr>
+  <tr><td>平静</td><td class="num">1393</td><td class="num">1352</td><td class="num">1436</td><td class="num">1285</td><td class="num">25.5%</td></tr>
+  <tr><td>有活力</td><td class="num">1679</td><td class="num">1623</td><td class="num">1734</td><td class="num">1618</td><td class="num">24.4%</td></tr>
+  <tr><td>低落</td><td class="num">1805</td><td class="num">1578</td><td class="num">2032</td><td class="num">1611</td><td class="num">28.9%</td></tr>
+  <tr><td>紧张</td><td class="num">1424</td><td class="num">1262</td><td class="num">1490</td><td class="num">1254</td><td class="num">23.1%</td></tr>
+</table>
+
+<p>单维普通准确率 50.59% / 50.55%，独立假设下的象限期望 <b>25.57%</b>，实测 <b>25.64%</b>，差 +0.07pp。混淆矩阵四行几乎完全均匀 —— 这是「什么都不分」的标准长相。</p>
+
+<p>但这一段的设计仍然是有意义的：它把「报象限准确率必须同时报单维准确率与乘法期望」这条口径固定下来了。合成数据上实测 62.18% 略高于期望 61.31%，说明两维误差近似独立；文献里（88.13% × 91.09% = 80.3% 期望，实测 67.66%）实测显著低于期望，说明「这个人两个维度都难读」。<b>报一个裸的「四象限 XX%」是不可解释的。</b></p>
+
+<h3>表 4 · 不用脑电的基线：这条防守在真实数据上不成立</h3>
+
+<table>
+  <tr><th>目标</th><th>特征组</th><th class="num">普通准确率</th><th class="num">平衡准确率</th></tr>
+  <tr><td>效价</td><td>效价组</td><td class="num">50.17%</td><td class="num">50.17%</td></tr>
+  <tr><td>唤醒度</td><td>唤醒组</td><td class="num">48.95%</td><td class="num">50.02%</td></tr>
+  <tr><td>效价</td><td>对照组</td><td class="num">49.63%</td><td class="num">49.64%</td></tr>
+  <tr><td>唤醒度</td><td>对照组</td><td class="num">48.90%</td><td class="num">49.93%</td></tr>
+</table>
+
+<p>合成数据路径上，这张表是个漂亮的防守：普通准确率能到 85%（全判多数类），平衡准确率退回 50%，一眼看出「不用脑电也能拿高分」。</p>
+
+<p><b>但真实数据路径上这条防守失效了。</b>原因是标签用「每位被试自己的评分中位数二分」（这是 C 档「阈值按人校准」的落地），中位数二分人为造出 20/20 的类别平衡，「猜分布」这条捷径在结构上就不存在了。于是普通准确率与平衡准确率自动重合在 50% —— 防守没得可防，也没得可看。</p>
+
+<div class="warn">
+  <div class="h">这一条必须主动写进方案，不能等评委问</div>
+  <p>「我们报了平衡准确率所以不怕类别不平衡」这个说法，<b>在中位数二分这条路径上是空的</b>。真实数据上的防守要靠跨被试对照 —— 也就是「识别个体 99.3% vs 读情绪 50.6%」这一对数字。这是我们这一轮找到的、真正有效的那道防线。</p>
+</div>
+
+<h3>表 5 · 个体差异：没有一批人明显高于 55%</h3>
+
+<p>这张表的核心不是平均准确率，而是<b>分布形状</b>。平均 60% 可能是「半数人 70%、半数人 50%」，也可能是「人人 60%」，对应的产品设计完全不同。</p>
+
+<table>
+  <tr><th>档位</th><th class="num">中位数</th><th class="num">最低</th><th class="num">最高</th><th class="num">高于 55% 的被试</th></tr>
+  <tr><td>效价 B 档</td><td class="num">49.9%</td><td class="num">43.9%</td><td class="num">55.7%</td><td class="num">1 / 32</td></tr>
+  <tr><td>效价 E 档</td><td class="num">50.3%</td><td class="num">47.0%</td><td class="num">56.6%</td><td class="num">2 / 32</td></tr>
+  <tr><td>唤醒度 B 档</td><td class="num">50.7%</td><td class="num">44.5%</td><td class="num">65.1%</td><td class="num">3 / 32</td></tr>
+  <tr><td>唤醒度 E 档</td><td class="num">50.1%</td><td class="num">45.8%</td><td class="num">60.5%</td><td class="num">4 / 32</td></tr>
+</table>
+
+<p>32 个人里只有 1~4 个人超过 55%。全表列了 PAF 来源那一列：<b>22 位被试走的是回退固定频带</b>，他们的第一级个性化根本没启用，分数不能拿来证明「个体化频带有用」。把两批混在一起求平均会系统性低估个体化的作用 —— 但即便只看那 10 位真正启用了个体化频带的人，也没有出现「明显高于 55%」的一批。</p>
+
+<h2><span class="n">04</span>效应方向诊断：为什么是 50%，以及它有两种完全不同的成因</h2>
+
+<p>准确率 50% 有两种完全不同的成因：<b>「没有信号」</b>和<b>「有信号但方向因人而异」</b>。这两种成因对应的动作完全相反 —— 前者要换特征，后者要个体化。分开量出这两件事，才不会把「需要个体化」误判成「这条路走不通」。</p>
+
+<pre>  139 个特征里（效价 / 唤醒度）：
+    |中位 d| ≥ 0.30 且方向一致率 ≥ 70% ：  0 个  /   0 个
+    |中位 d| ≥ 0.15 且方向一致率 ≥ 60% ： 65 个  /  16 个
+    方向一致率 < 60%（明显分歧）：        57 个  /  91 个
+    跨被试「方向相反」的比例：中位 37.5% / 43.8%
+      （文献 MDPI Sensors 26(17):5327 报告约 40%）</pre>
+
+<p>跨被试方向分歧度这个数字值得单独说：<b>37.5% / 43.8%，与文献报告的「约 40%」几乎重合</b>。这说明我们的诊断实现是对的、数据是真的、现象是真实的 —— 这不是把参数调错造成的假结果。它同时也解释了表 2 的 A 档为什么失效：方向相反的人占了四成，群体平均把他们的证据互相抵消掉了。</p>
+
+<h3>我们实际在用的那 9 个特征，恰好是最差的几个</h3>
+
+<table>
+  <tr><th>特征</th><th class="num">中位 d</th><th class="num">方向一致率</th><th>判定</th></tr>
+  <tr class="hi"><td><code>beta_all</code></td><td class="num">+0.180</td><td class="num">72%</td><td>效价这一组里最好的一个</td></tr>
+  <tr><td><code>alpha_all</code></td><td class="num">+0.213</td><td class="num">66%</td><td class="mid">偏弱</td></tr>
+  <tr><td><code>beta_minus_alpha</code></td><td class="num">+0.052</td><td class="num no">53%</td><td class="no">几乎等于抛硬币</td></tr>
+  <tr class="hi"><td><code>faa_f8f7</code>（前额 F8−F7 α 差值）</td><td class="num">−0.011</td><td class="num no">50%</td><td class="no"><b>完全是噪声</b></td></tr>
+  <tr><td><code>faa</code>（前额 α 不对称）</td><td class="num">−0.110</td><td class="num no">59%</td><td class="mid">偏弱且方向可疑</td></tr>
+</table>
+
+<p>这张表最刺眼的一点：<code>faa</code> 系列是整个项目的理论支柱（前额 α 不对称是效价最经典的指标），而在这份数据上<b><code>faa_f8f7</code> 的中位效应量是 −0.011、方向一致率 50%</b> —— 字面意义上的没有任何可读信息。</p>
+
+<p>直接原因写在诊断脚本的输出里：<b>这 9 个特征是按「机制」挑的，不是按「这批数据上的稳定性」挑的。</b>属于典型的设计顺序问题 —— 先有理据，后有证据，然后把理据当成了证据。</p>
+
+<h3>同一批特征，认出「这是谁」的准确率是 99.3%</h3>
+
+<pre>  任务段：识别个体准确率  99.3%  （32 位，随机 3.1%）
+  静息段：识别个体准确率  94.8%
+  只用我们那 9 个特征：识别个体准确率  95.1%</pre>
+
+<p>这是文献里那条「同批特征识别被试准确率 0.998」在本数据上的复现。它量的不是情绪，是<b>人与人的稳态差异</b>（阻抗、头骨、坐姿、基线水平）。</p>
+
+<p>把这个数和第 4 节的第一行并排看：<b>同一批特征，认出一个人 99.3%，读出他的情绪 50.6%。</b>任何跨被试的池化数字都必须先扣掉认人那一部分 —— 这正是 MDPI Sensors 那篇用一个完全不用脑电的预测器解释掉 epoch-pooled 模型超出随机部分 42%~84% 的那件事。</p>
+
+<h2><span class="n">05</span>决定性实验：换特征到底能不能救回准确率</h2>
+
+<p>看到「我们那 9 个是最差的几个」之后，第一反应自然是「那就换掉它们」。这件事必须用一个<strong>信息隔离</strong>的实验来回答，否则会掉进一个不报错、只给假希望的坑：</p>
+
+<div class="warn">
+  <div class="h">如果用全部 32 人挑特征、再用同样这 32 人评估</div>
+  <p>那叫用测试集挑特征。准确率一定比原来高，但这个「高」什么都证明不了 —— 在 139 维里随机抽 9 次，也总有一次会高。<b>越是精心挑，越会挑出噪声。</b></p>
+</div>
+
+<p>所以新写了 <code>deap_feature_probe.py</code>，把人和人分开：</p>
+
+<ul>
+  <li><b>选拔集</b> = s01, s03, s05 … s31（16 人）—— 只用来挑特征，<b>不参与评估</b></li>
+  <li><b>评估集</b> = s02, s04, s06 … s32（16 人）—— 只用它们测准确率，<b>从不参与选拔</b></li>
+</ul>
+
+<p>六组对照全跑在同一批评估被试、同一套切分（每类 4 个校准试次，按试次切；锚点用被试自己的静息窗，零标注）上：</p>
+
+<figure>
+  <svg viewBox="0 0 700 300" width="100%" role="img" aria-label="效价：不同特征组的平衡准确率对比">
+    <text x="0" y="16" font-size="12.5" font-weight="600" fill="#26251f">效价 · 评估集 16 人的平衡准确率</text>
+    <text x="0" y="33" font-size="11" fill="#8d8a80">虚线 = 50% 随机水平　浅色带 = 随机 9 维的 20 次波动范围（53.0% ~ 57.8%）</text>
+    <!-- grid -->
+    <g stroke="#e4e1d9" stroke-width="1">
+      <line x1="196" y1="48" x2="196" y2="250"/><line x1="286" y1="48" x2="286" y2="250"/>
+      <line x1="376" y1="48" x2="376" y2="250"/><line x1="466" y1="48" x2="466" y2="250"/>
+      <line x1="556" y1="48" x2="556" y2="250"/><line x1="646" y1="48" x2="646" y2="250"/>
+    </g>
+    <g font-size="10.5" fill="#8d8a80" text-anchor="middle">
+      <text x="196" y="266">50%</text><text x="286" y="266">54%</text><text x="376" y="266">58%</text>
+      <text x="466" y="266">62%</text><text x="556" y="266">66%</text><text x="646" y="266">70%</text>
+    </g>
+    <!-- random band -->
+    <rect x="263.5" y="48" width="108" height="202" fill="#faeeda" opacity="0.75"/>
+    <!-- 50% line -->
+    <line x1="196" y1="48" x2="196" y2="250" stroke="#a32d2d" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <!-- bars: x = 196 + (v-50)*22.5 -->
+    <g font-size="11.5" fill="#5d5b52">
+      <text x="0" y="76">① 机制组 3 维</text><text x="0" y="109">② 我们那 9 个</text>
+      <text x="0" y="142">③ 选拔集最优 9 个</text><text x="0" y="175">④ 选拔集最差 9 个</text>
+      <text x="0" y="208">⑤ 全特征 139 维</text><text x="0" y="241">⑥ 随机 9 维（均值）</text>
+    </g>
+    <g>
+      <rect x="196" y="62" width="64.6" height="19" fill="#b5d4f4" stroke="#185fa5"/>
+      <text x="268" y="76" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">52.87%</text>
+      <rect x="196" y="95" width="173.0" height="19" fill="#b5d4f4" stroke="#185fa5"/>
+      <text x="377" y="109" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">57.69%</text>
+      <rect x="196" y="128" width="177.8" height="19" fill="#9fe1cb" stroke="#0f6e56"/>
+      <text x="382" y="142" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">57.90%</text>
+      <rect x="196" y="161" width="190.8" height="19" fill="#f7c1c1" stroke="#a32d2d"/>
+      <text x="395" y="175" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">58.48%</text>
+      <rect x="196" y="194" width="225.2" height="19" fill="#cecbf6" stroke="#534ab7"/>
+      <text x="429" y="208" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">60.01%</text>
+      <rect x="196" y="227" width="151.4" height="19" fill="#d2cec3" stroke="#8d8a80"/>
+      <text x="355" y="241" font-size="11.5" font-family="ui-monospace,Menlo,monospace" fill="#26251f">56.73%</text>
+    </g>
+  </svg>
+  <figcaption>效价这一路。注意三件事：④ 最差组（<b>58.48%</b>）高于 ③ 最优组（<b>57.90%</b>）；⑥ 随机 9 维（56.73%）已经落在 ② 的水平上；⑤ 全 139 维（60.01%）比任何 9 维组都高 —— <b>准确率跟着维度数走，不跟着特征身份走</b>。</figcaption>
+</figure>
+
+<table>
+  <tr><th>特征组</th><th class="num">维度</th><th class="num">效价</th><th class="num">唤醒度</th></tr>
+  <tr><td>① 机制组（按生理挑的 3 维）</td><td class="num">3</td><td class="num">52.87%</td><td class="num">50.38%</td></tr>
+  <tr><td>② 我们那 9 个（<code>USED_KEYS</code>）</td><td class="num">9</td><td class="num">57.69%</td><td class="num">50.71%</td></tr>
+  <tr><td>③ 选拔集最优 9 个</td><td class="num">9</td><td class="num">57.90%</td><td class="num">53.42%</td></tr>
+  <tr class="hi"><td><b>④ 选拔集最差 9 个（负对照）</b></td><td class="num">9</td><td class="num no"><b>58.48%</b></td><td class="num">52.41%</td></tr>
+  <tr><td>⑤ 全特征</td><td class="num">139</td><td class="num">60.01%</td><td class="num">53.69%</td></tr>
+  <tr><td>⑥ 随机 9 维（20 次均值）</td><td class="num">9</td><td class="num">56.73%<br><span style="color:var(--ink3)">区间 53.0~57.8%</span></td><td class="num">52.01%<br><span style="color:var(--ink3)">区间 49.4~55.0%</span></td></tr>
+  <tr><td colspan="2"><b>③ − ④</b></td><td class="num no"><b>−0.58pp</b></td><td class="num mid"><b>+1.01pp</b></td></tr>
+</table>
+
+<div class="warn">
+  <div class="h">结论：特征选拔没有可迁移性</div>
+  <p>在另一半人身上一致率最高的 9 个特征，<b>比一致率最低的 9 个还低</b>（效价 −0.58pp；唤醒度 +1.01pp，也在噪声带内）。而且 ③ 完全落在随机 9 维的波动区间（53.0~57.8%）里 —— <b>「精心挑出的最优 9 个」和「随机 9 个」在统计上无法区分。</b></p>
+  <p>更清楚的规律在维度数上：<b>3 维 → ~50%，9 维 → ~57%，139 维 → ~60%</b>。准确率<b>只随维度数上升</b>，不随特征身份、不随挑选方式上升。结合识别个体 95~99% 那个数字，这 7~10 个百分点买的是「认出这是谁」，不是「读出什么情绪」。</p>
+</div>
+
+<h3>顺手做的第二个对照：窗长有没有用</h3>
+
+<p>「1 秒窗太短、功率谱不稳」是最常听到的解释，所以直接测了。保持同样的特征族与流程，只改窗长（<code>deap_prepare.py --prepare --win-sec 2/3</code>）：</p>
+
+<table>
+  <tr><th>窗长</th><th class="num">机制组 3 维<br><span style="font-weight:400;color:var(--ink3)">效价</span></th><th class="num">我们那 9 个<br><span style="font-weight:400;color:var(--ink3)">效价</span></th><th class="num">全 139 维<br><span style="font-weight:400;color:var(--ink3)">效价</span></th><th class="num">③ − ④<br><span style="font-weight:400;color:var(--ink3)">效价</span></th><th class="num">机制组 3 维<br><span style="font-weight:400;color:var(--ink3)">唤醒度</span></th></tr>
+  <tr><td>1 秒（当前）</td><td class="num">52.87%</td><td class="num">57.69%</td><td class="num">60.01%</td><td class="num">−0.58pp</td><td class="num">50.38%</td></tr>
+  <tr><td>2 秒</td><td class="num">52.34%</td><td class="num">57.76%</td><td class="num">61.04%</td><td class="num">−1.45pp</td><td class="num">50.30%</td></tr>
+  <tr><td>3 秒</td><td class="num">49.59%</td><td class="num">56.98%</td><td class="num">60.13%</td><td class="num">+0.45pp</td><td class="num">51.25%</td></tr>
+</table>
+
+<p><b>也是零结果。</b>窗长从 1 秒加到 3 秒，机制组没动（52.87 → 52.34 → 49.59），9 维组没动，139 维组没动，③−④ 始终在 ±1.5pp 的噪声带里。这一条同样完成了「排除」的任务：<b>不是窗太短的问题。</b></p>
+
+<h2><span class="n">06</span>所以「用 DEAP 改进」到底改了什么</h2>
+
+<p>这一轮 DEAP 没有把准确率从 50% 抬起来，但它改了五件事，每件都已经落到代码或协议里了。</p>
+
+<div class="cards">
+  <div class="card t1">
+    <span class="tier">必改 · 协议</span>
+    <h3>静息段改成闭眼</h3>
+    <p class="cost">成本：被试多闭 1 分钟眼</p>
+    <ul>
+      <li>睁眼状态下 22/32 位被试的 α 峰不可辨识</li>
+      <li>不可辨识时估计器只能回退固定频带 → 个体化第一级整体失效</li>
+      <li>我们的游戏同样是屏幕交互（睁眼），这条限制直接适用</li>
+    </ul>
+    <div class="verdict"><b>落地位置</b>：标定协议文档 + <code>band_calibrate.py</code> 的采样指引。不需要改架构。</div>
+  </div>
+  <div class="card t2">
+    <span class="tier">必改 · 接口</span>
+    <h3>给收缩加「群体档有效性」前置开关</h3>
+    <p class="cost">成本：一个 if，走 ADR</p>
+    <ul>
+      <li>真实数据上 A 档 = 49.5~50.1%，群体模型已失效</li>
+      <li>群体失效时收缩是往无效方向拉，正确动作是 κ=1</li>
+      <li>合成数据自动走「开」，真实数据自动走「关」，不用人工判断</li>
+    </ul>
+    <div class="verdict"><b>落地位置</b>：<code>personalize.py</code> 的 <code>shrink_weight</code> 调用前置判断。</div>
+  </div>
+  <div class="card t3">
+    <span class="tier">必改 · 协议</span>
+    <h3>标定启动前跑一次「方向分歧度」检查</h3>
+    <p class="cost">成本：跑一次诊断，秒级</p>
+    <ul>
+      <li>跨被试方向相反比例 37.5% / 43.8%，与文献 40% 重合</li>
+      <li>分歧度高 → 群体档注定失效 → 直接进个体权重档，不要浪费轮次</li>
+      <li>分歧度低 → 群体档可用，走收缩路线</li>
+    </ul>
+    <div class="verdict"><b>落地位置</b>：<code>deap_prepare.py --effect</code> 已有实现，接进标定流程即可。</div>
+  </div>
+  <div class="card t4">
+    <span class="tier">必改 · 口径</span>
+    <h3>样本量档位的单位是「标注次」不是「窗」</h3>
+    <p class="cost">成本：一行代码（已改）</p>
+    <ul>
+      <li>DEAP 一个 60 秒试次切 6 个 1 秒窗，共享同一个自评</li>
+      <li>原来按「凑够 n 个窗」取，n=2 和 n=4 都只拿到 1 个试次</li>
+      <li>整条样本量横轴退化成 1 / 1 / 2 个试次，且哑掉 13 个人的唤醒度路径</li>
+    </ul>
+    <div class="verdict"><b>落地位置</b>：<code>emotion_map.py</code> 的 <code>_split_pool.take()</code>。对合成路径逐位无副作用，已回归验证。</div>
+  </div>
+  <div class="card t1">
+    <span class="tier">必改 · 汇报</span>
+    <h3>对照组（枕区 γ）常驻，并报「识别个体」</h3>
+    <p class="cost">成本：0</p>
+    <ul>
+      <li>真实数据上对照组 55.32% 高于效价组 50.38%</li>
+      <li>识别个体 99.3% vs 读情绪 50.6%，是唯一有效的防守</li>
+      <li>「平衡准确率防类别不平衡」在中位数二分路径上不成立</li>
+    </ul>
+    <div class="verdict"><b>落地位置</b>：报表与方案第 3 章必报三件：单维 ×2 + 象限 + 乘法期望。</div>
+  </div>
+  <div class="card t2">
+    <span class="tier">别做 · 已证伪</span>
+    <h3>不要再去调那 139 维特征</h3>
+    <p class="cost">省下：约 2 周工时</p>
+    <ul>
+      <li>选拔最优 9 个比最差 9 个还低 0.58pp</li>
+      <li>最优 9 个与随机 9 个统计上不可区分</li>
+      <li>准确率只跟维度数走 → 挑的是认人能力，不是情绪信息</li>
+    </ul>
+    <div class="verdict"><b>但</b>：这个「排除」本身是可以写进报告的负结果，它把火力集中到了真正该改的地方。</div>
+  </div>
+</div>
+
+<h2><span class="n">07</span>诚实性边界（这几条必须原样写进方案，不能省）</h2>
+
+<ol>
+  <li>数字来自 <b>DEAP 公开数据集</b>（32 被试 × 40 试次，128 Hz，32 导）。它是真实脑电，但<b>不是本项目的目标场景</b>：被试坐着重看音乐视频，情绪由视频诱发、事后自评标记，不是「长时间学习压力下的自然情绪」。</li>
+  <li>标签读的是官方自评表 <code>Metadata/participant_ratings.xls</code>，<b>不是</b> <code>.dat</code> 自带的 labels —— 后者每个被试的效价/唤醒度都被「关于中性点折叠」过。</li>
+  <li>阈值用每位被试<b>自己的评分中位数</b>二分，不用固定 5 分。这是 C 档「阈值按人校准」的落地。代价：中位数二分人为造出类别平衡，于是「不用脑电的基线」在这套切分下恒为 50%，表 4 那套防守在真实数据路径上不成立，防守要靠跨被试对照。</li>
+  <li>个体化频带只在 <b>10 / 32</b> 位被试上真正启用；另有 22 位的 α 峰在睁眼状态下不可辨识，已回退通用频带。把两批混在一起求平均，会系统性低估个体化的作用。</li>
+  <li><b>禁止</b>用它主张跨被试泛化。DEAP 上识别「这是谁」的准确率接近 1.0，跨被试情绪解码在文献里会掉到随机水平（valence 0.493 / arousal 0.447）。本项目的场景是「对同一个人长期有效」，个体内验证才是对应口径，跨被试掉下去是预期行为，不是缺陷。</li>
+  <li>全部指标为<b>离线测量</b>：数据是录好的，模型是事后再跑一遍的。没有实时采集、没有在线闭环。</li>
+  <li>样本量档位的单位是<b>试次</b>（= 一次自评），不是窗。合成路径 1 行 = 1 个标注，两条路径的「样本」不是同一个单位 —— 数字不要直接比大小，要比的是趋势与对照关系。</li>
+  <li>表 1 用的是样本量档位里<b>最大</b>的那一档，表 2~5 用 <code>--at</code>。两表 n 不同，表头已分别标出。</li>
+  <li>群体模型的训练样本每位训练被试上限 30 段（= 5 个试次），这是为控住纯 Python 拟合开销设的，不是方法学选择，会低估群体档。</li>
+</ol>
+
+<h2><span class="n">08</span>复现</h2>
+
+<pre><span class="cm"># 1. 四道自检（读原始 .dat，约 4 分钟）</span>
+python3 deap_prepare.py --check
+
+<span class="cm"># 2. 生成特征表（13.0 MB，约 5 秒）</span>
+python3 deap_prepare.py --prepare
+
+<span class="cm"># 3. 效应方向诊断（决定性的一张表）</span>
+python3 deap_prepare.py --effect
+
+<span class="cm"># 4. 真实数据跑完整判定实验（约 69 秒）</span>
+python3 emotion_map.py --demo --source deap --repeats 4 --sizes 2,4,8,16 --at 4
+
+<span class="cm"># 5. 特征选拔的泄漏隔离检验（约 14 秒）</span>
+python3 deap_feature_probe.py --reps 4 --n-per-class 4
+
+<span class="cm"># 6. 窗长对照</span>
+python3 deap_prepare.py --prepare --win-sec 2 --k-per-trial 6 --rest-per-trial 1 --out /tmp/b2.csv
+python3 deap_feature_probe.py --blocks-csv /tmp/b2.csv
+
+<span class="cm"># 回归：合成数据路径逐位未变（交叉矩阵 87.34/50.17/49.26 · 53.16/78.98/51.31）</span>
+python3 emotion_map.py --demo --repeats 4 --sizes 2,4,8 --at 4</pre>
+
+<h2><span class="n">09</span>本次顺手修掉的两个 bug</h2>
+
+<div class="note">
+  <div class="h">bug 1 · 样本量档位在真实数据上退化（静默）</div>
+  <p><code>_split_pool.take()</code> 原来是「累计样本数凑够 n 就停」。合成数据里 1 行 = 1 组，所以它等价于「取 n 组」，看不出问题。但 DEAP 的标注是试次级、一个试次切 6 个窗，于是 <b>n=2 和 n=4 都只拿到 1 个试次</b>，「每类 2/4/8 个标注样本」整条横轴退化成 1 / 1 / 2。更隐蔽的后果：只有 1 个试次做校准时，唤醒度校准集常常只有单一类别，被 <code>len(set(y_cal)) &lt; 2</code> 静默跳过 —— <b>13 位被试的唤醒度路径凭空消失，报表照常打印，看不出任何异常</b>（配对表打印「数据不足以做配对分析」是唯一的外显症状）。</p>
+  <p>改成「取 n 组」。对合成路径逐位无副作用（已回归验证：交叉矩阵、五级阶梯、四象限、个体表全部与重构前一致）。</p>
+</div>
+
+<div class="note">
+  <div class="h">bug 2 · 第 1 张表的口径没写在表上</div>
+  <p><code>table_matrix()</code> 用的是 <code>res["sizes"][-1]</code>（最大档位），其余四张表用 <code>--at</code> 指定的横截面档位。默认值并不相同（<code>--at</code> 默认 4，最大档位默认 8）。原来的后果很具体：一旦改 <code>--sizes</code>，第 1 张表跟着变而其余四张不变，看起来像「结果不稳定」，实际是口径没对齐；而这两张表恰恰是答辩时会被要求互相印证的一对。</p>
+  <p>已经在表头写明档位，并把它列为诚实性说明第 ⑧ 条。</p>
+</div>
+
+<h2><span class="n">10</span>留给你拍板的三件事</h2>
+
+<div class="cards">
+  <div class="card t4">
+    <span class="tier">待拍板 ①</span>
+    <h3>收缩开关做成「A 档 ≤ 55% 自动关」吗</h3>
+    <ul>
+      <li><b>要做</b>就改接口（<code>personalize.py</code> 的收缩调用前置判断），按铁律得走 ADR</li>
+      <li><b>不做</b>就在标定协议里写「人工确认 A 档后再决定」，代价是每次标定多一步人工</li>
+    </ul>
+    <div class="verdict">这一轮的数据给了判据（真实数据 A 档 49.5% → 应关；合成数据 71.6% → 应开），但没有替你决定是走代码还是走流程。</div>
+  </div>
+  <div class="card t1">
+    <span class="tier">待拍板 ②</span>
+    <h3>方向分歧度是否写进标定协议作启动检查</h3>
+    <ul>
+      <li>诊断实现已经有了（<code>--effect</code>），接进流程是纯加法</li>
+      <li>收益：分歧度高时直接跳进个体权重档，省掉无效的群体档轮次</li>
+      <li>成本：标定协议多一步，报告多一张表</li>
+    </ul>
+    <div class="verdict">数据支持这条（37.5% / 43.8% 与文献 40% 重合），但它改的是标定流程，属于要你点头的事。</div>
+  </div>
+  <div class="card t3">
+    <span class="tier">待拍板 ③</span>
+    <h3>第 1 张表统一到 <code>--at</code> 还是保持最大档</h3>
+    <ul>
+      <li><b>保持最大档</b>：交叉矩阵要立的是结构性事实，估计越稳越好</li>
+      <li><b>统一到 <code>--at</code></b>：五张表同一个口径，读者不用来回换算</li>
+    </ul>
+    <div class="verdict">我已经把差别写到表头和诚实性说明里了，两种都站得住。要不要动代码由你定 —— 动它会改变合成数据的默认输出文本。</div>
+  </div>
+</div>
+
+<div class="foot">
+  NeuroBloom · 兴智杯医疗赛道 · 判定层工程记录 · 2026-10-15<br>
+  数据源：DEAP 公开数据集（<code>eecs.qmul.ac.uk/mmv/datasets/deap/</code>，须签署 EULA）<br>
+  本轮新增：<code>deap_prepare.py</code>（自检 + 特征表 + 效应诊断）· <code>deap_feature_probe.py</code>（泄漏隔离检验）· <code>data/deap_blocks.csv</code>（13.0 MB）· <code>emotion_map.py --source deap</code><br>
+  全部数字为离线测量，不得据此主张跨被试泛化。
+</div>
+
+</div>
+</body>
+</html>

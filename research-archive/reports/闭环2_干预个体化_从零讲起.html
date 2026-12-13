@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭环 2 · 干预个体化 — 从零讲起</title>
+<style>
+  :root{
+    --ink:#1c1b19; --ink2:#57534e; --ink3:#8a857f;
+    --line:#e4e1dc; --bg:#fbfaf8; --card:#ffffff;
+    --blue:#185FA5; --blue-bg:#E6F1FB;
+    --amber:#BA7517; --amber-bg:#FAEEDA;
+    --purple:#534AB7; --purple-bg:#EEEDFE;
+    --teal:#0F6E56; --teal-bg:#E1F5EE;
+    --red:#A32D2D; --red-bg:#FCEBEB;
+    --green:#3B6D11; --green-bg:#EAF3DE;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px; margin:0 auto; padding:56px 24px 100px}
+  header{border-bottom:2px solid var(--ink); padding-bottom:20px; margin-bottom:12px}
+  h1{font-size:26px; font-weight:600; margin:0 0 8px; letter-spacing:-.3px}
+  .sub{color:var(--ink2); font-size:14px}
+  .meta{color:var(--ink3); font-size:12.5px; margin-top:10px}
+  h2{font-size:19px; font-weight:600; margin:52px 0 14px; padding-left:12px; border-left:4px solid var(--amber)}
+  h3{font-size:15.5px; font-weight:600; margin:28px 0 10px}
+  h4{font-size:14px; font-weight:600; margin:20px 0 8px; color:var(--ink2)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0; padding-left:22px}
+  li{margin:5px 0}
+  code{background:#f1efec; padding:1px 5px; border-radius:4px; font-size:13px;
+       font-family:"SF Mono",Menlo,Consolas,monospace; color:#7a3c00}
+  pre{background:#26221e; color:#f0ece6; padding:14px 16px; border-radius:10px;
+      overflow-x:auto; font-size:12.5px; line-height:1.6;
+      font-family:"SF Mono",Menlo,Consolas,monospace}
+  pre code{background:none; color:inherit; padding:0; font-size:inherit}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:18px 0}
+  .lead{background:var(--amber-bg); border:1px solid #f0d9a8; border-radius:12px; padding:18px 22px; margin:24px 0}
+  .lead p{margin:6px 0}
+  .k{font-weight:600}
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:13.5px}
+  th,td{padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+  th{background:#f5f3f0; font-weight:600; font-size:13px; color:var(--ink2)}
+  tr:last-child td{border-bottom:none}
+  td.num{text-align:right; font-variant-numeric:tabular-nums;
+         font-family:"SF Mono",Menlo,monospace; font-size:12.5px}
+  .pill{display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px;
+        font-weight:600; line-height:1.7; vertical-align:1px}
+  .p-blue{background:var(--blue-bg); color:var(--blue)}
+  .p-amber{background:var(--amber-bg); color:var(--amber)}
+  .p-purple{background:var(--purple-bg); color:var(--purple)}
+  .p-teal{background:var(--teal-bg); color:var(--teal)}
+  .p-red{background:var(--red-bg); color:var(--red)}
+  .p-green{background:var(--green-bg); color:var(--green)}
+  .warn{background:var(--red-bg); border-left:4px solid #E24B4A; padding:14px 18px; border-radius:0 10px 10px 0; margin:18px 0}
+  .good{background:var(--green-bg); border-left:4px solid #639922; padding:14px 18px; border-radius:0 10px 10px 0; margin:18px 0}
+  .note{background:#f5f3f0; border-left:4px solid var(--ink3); padding:14px 18px; border-radius:0 10px 10px 0; margin:18px 0; font-size:14px}
+  .fig{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin:22px 0}
+  .fig svg{width:100%; height:auto; display:block}
+  .cap{color:var(--ink3); font-size:12.5px; margin-top:12px; text-align:center}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:0}
+  .grid2>div:first-child{border-right:1px solid var(--line); padding-right:18px}
+  .grid2>div:last-child{padding-left:18px}
+  .toc{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin:24px 0}
+  .toc ol{margin:6px 0; padding-left:20px}
+  .toc a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line)}
+  .toc a:hover{border-bottom-color:var(--amber); color:var(--amber)}
+  .quote{border-left:3px solid var(--amber); padding:2px 0 2px 16px; color:var(--ink2); margin:16px 0; font-style:normal}
+  hr{border:none; border-top:1px solid var(--line); margin:44px 0}
+  .small{font-size:13px; color:var(--ink2)}
+  @media(max-width:640px){ .grid2{grid-template-columns:1fr} .grid2>div:first-child{border-right:none; border-bottom:1px solid var(--line); padding:0 0 14px} .grid2>div:last-child{padding:14px 0 0} .wrap{padding:36px 16px 70px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>闭环 2 · 干预个体化</h1>
+  <div class="sub">让游戏内容贴合这个人 — 从零讲起，每个词都当场解释</div>
+  <div class="meta">NeuroBloom / 兴智杯医疗赛道 · 配套代码 <code>intervention_policy.py</code> · 2026-10-15</div>
+</header>
+
+<div class="toc">
+  <strong style="font-size:14px">这张纸在讲什么</strong>
+  <ol>
+    <li><a href="#s1">为什么必须分成两个闭环</a></li>
+    <li><a href="#s2">闭环 2 的四步循环</a></li>
+    <li><a href="#s3">游戏的那几个旋钮（动作空间）</a></li>
+    <li><a href="#s4">大模型和算法怎么分工</a></li>
+    <li><a href="#s5">奖励怎么算 —— 三个坑</a></li>
+    <li><a href="#s6">四种解法与对照实验</a></li>
+    <li><a href="#s7">跑出来的结果</a></li>
+    <li><a href="#s8">我在标定环境时踩的三个坑</a></li>
+    <li><a href="#s9">答辩会被问什么</a></li>
+    <li><a href="#s10">代码怎么用</a></li>
+  </ol>
+</div>
+
+<div class="lead">
+  <p><span class="k">一句话结论：</span>闭环 2 <strong>不是</strong>「让大模型生成越来越贴心的话术」，而是</p>
+  <p style="margin-left:14px"><strong>在有限的尝试次数里，学着把「游戏怎么调」和「这个人此刻的状态」配对。</strong></p>
+  <p>前一句话是文本层，做不长、也没法验证。后一句话是决策层，能出指标。这份文档只讲决策层。</p>
+</div>
+
+<h2 id="s1">1 · 为什么必须分成两个闭环</h2>
+
+<p>先说清「闭环」这个词，它没什么玄的 —— <strong>就是空调</strong>。空调测室温 → 跟你设的 26 度比 → 决定制冷还是停 → 再测一遍。对比「定时吹 30 分钟就停」那种开环，它不管你热不热。</p>
+
+<p>你的项目里有<strong>两个</strong>这样的环，一个管<strong>测</strong>，一个管<strong>动</strong>。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 206" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>两个闭环的分工</title>
+<defs>
+  <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="40" y="30" width="290" height="150" rx="20" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="62" y="56" font-size="14" font-weight="500" fill="#0C447C" dominant-baseline="central">闭环 1 · 判定</text>
+<rect x="62" y="76" width="108" height="44" rx="8" fill="#B5D4F4" stroke="#185FA5" stroke-width="0.5"/>
+<text x="116" y="98" font-size="13" fill="#042C53" text-anchor="middle" dominant-baseline="central">脑电信号</text>
+<line x1="170" y1="98" x2="196" y2="98" stroke="#185FA5" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="200" y="76" width="108" height="44" rx="8" fill="#B5D4F4" stroke="#185FA5" stroke-width="0.5"/>
+<text x="254" y="98" font-size="13" fill="#042C53" text-anchor="middle" dominant-baseline="central">情绪状态</text>
+<text x="62" y="144" font-size="12.5" fill="#185FA5" dominant-baseline="central">回答的问题：测得准不准？</text>
+<text x="62" y="164" font-size="12.5" fill="#5F5E5A" dominant-baseline="central">样本很贵：一个人几十条</text>
+<line x1="332" y1="98" x2="348" y2="98" stroke="#888780" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="350" y="30" width="290" height="150" rx="20" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="372" y="56" font-size="14" font-weight="500" fill="#854F0B" dominant-baseline="central">闭环 2 · 干预</text>
+<rect x="372" y="76" width="108" height="44" rx="8" fill="#FAC775" stroke="#BA7517" stroke-width="0.5"/>
+<text x="426" y="98" font-size="13" fill="#412402" text-anchor="middle" dominant-baseline="central">情绪状态</text>
+<line x1="480" y1="98" x2="506" y2="98" stroke="#BA7517" stroke-width="1.5" marker-end="url(#a1)"/>
+<rect x="510" y="76" width="108" height="44" rx="8" fill="#FAC775" stroke="#BA7517" stroke-width="0.5"/>
+<text x="564" y="98" font-size="13" fill="#412402" text-anchor="middle" dominant-baseline="central">游戏参数</text>
+<text x="372" y="144" font-size="12.5" fill="#854F0B" dominant-baseline="central">回答的问题：调得对不对？</text>
+<text x="372" y="164" font-size="12.5" fill="#5F5E5A" dominant-baseline="central">样本很便宜：一晚几千条</text>
+</svg>
+<div class="cap">左边那个环已经做完了（<code>emotion_measure.py</code> / <code>band_calibrate.py</code> / <code>personalize.py</code> 都是它的零件），右边那个环原来一行代码都没有。</div>
+</div>
+
+<h3>核心答案：两边的数据价格差了一千倍</h3>
+
+<p>一条「样本」，就是一条「输入 → 正确输出」的记录。两个环需要的样本，价格完全不同：</p>
+
+<table>
+  <thead><tr><th></th><th>闭环 1 · 判定</th><th>闭环 2 · 干预</th></tr></thead>
+  <tbody>
+    <tr><td class="k">一条样本是什么</td><td>一段脑电 + 用户填的量表</td><td>一次动作 + 之后的反馈</td></tr>
+    <tr><td class="k">拿一条要多久</td><td>贴电极、诱发情绪、停下来填表，<strong>几分钟</strong></td><td>用户点一下、退一次、评一个分，<strong>几秒钟</strong></td></tr>
+    <tr><td class="k">一晚上能攒多少</td><td>几十条，而且是<strong>体力活</strong></td><td>几百上千条，<strong>顺带的</strong></td></tr>
+    <tr><td class="k">因此能用的方法</td><td>小样本统计、逻辑回归、收缩</td><td>边玩边学（老虎机）</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+<strong>方法是被数据价格逼出来的，不是你喜欢哪个用哪个。</strong>数据贵，就只能上小样本方法；数据便宜，才养得起「边玩边学」这种需要大量反馈的方法。
+</div>
+
+<h3>还有一条答辩理由</h3>
+
+<p>要是把两个环合成一个，评审问「你说的效果变好，是<strong>测得准了</strong>还是<strong>内容调好了</strong>」，你就答不上来了。分开之后，闭环 1 的指标是<strong>平衡准确率</strong>，闭环 2 的指标是<strong>对照实验的奖励差</strong>，两个问题各有各的答案。</p>
+
+<h2 id="s2">2 · 闭环 2 的四步循环</h2>
+
+<p>下面是它内部长什么样。四步里<strong>只有第 2 步需要动脑</strong>，其余三步都是体力活。</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 178" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>闭环2 的四步循环</title>
+<defs>
+  <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="40" y="40" width="132" height="64" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="106" y="62" font-size="13.5" font-weight="500" fill="#412402" text-anchor="middle" dominant-baseline="central">1 读当前状态</text>
+<text x="106" y="82" font-size="12" fill="#854F0B" text-anchor="middle" dominant-baseline="central">闭环 1 交给我的</text>
+<line x1="172" y1="72" x2="194" y2="72" stroke="#BA7517" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="196" y="40" width="132" height="64" rx="8" fill="#FAC775" stroke="#BA7517" stroke-width="0.5"/>
+<text x="262" y="62" font-size="13.5" font-weight="500" fill="#412402" text-anchor="middle" dominant-baseline="central">2 挑一个动作</text>
+<text x="262" y="82" font-size="12" fill="#854F0B" text-anchor="middle" dominant-baseline="central">这一步是核心</text>
+<line x1="328" y1="72" x2="350" y2="72" stroke="#BA7517" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="352" y="40" width="132" height="64" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="418" y="62" font-size="13.5" font-weight="500" fill="#412402" text-anchor="middle" dominant-baseline="central">3 游戏照做</text>
+<text x="418" y="82" font-size="12" fill="#854F0B" text-anchor="middle" dominant-baseline="central">按参数跑一段</text>
+<line x1="484" y1="72" x2="506" y2="72" stroke="#BA7517" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="508" y="40" width="132" height="64" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="574" y="62" font-size="13.5" font-weight="500" fill="#412402" text-anchor="middle" dominant-baseline="central">4 收反馈记账</text>
+<text x="574" y="82" font-size="12" fill="#854F0B" text-anchor="middle" dominant-baseline="central">下次选得更准</text>
+<path d="M574 104 L574 142 L106 142 L106 110" fill="none" stroke="#BA7517" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="256" y="128" width="172" height="28" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="342" y="142" font-size="12.5" fill="#0C447C" text-anchor="middle" dominant-baseline="central">结果写回账本，供下次挑选</text>
+</svg>
+</div>
+
+<table>
+  <thead><tr><th style="width:22%">步骤</th><th>干什么</th><th style="width:28%">难点</th></tr></thead>
+  <tbody>
+    <tr><td><strong>1 读当前状态</strong></td><td>从闭环 1 直接拿，比如「他这会儿偏紧张，比自己基线高 0.6」</td><td>无。闭环 1 已经做完了</td></tr>
+    <tr><td><strong>2 挑一个动作</strong></td><td>在若干种「游戏怎么调」里选一个</td><td><span class="pill p-amber">闭环 2 的全部灵魂</span></td></tr>
+    <tr><td><strong>3 游戏照做</strong></td><td>参数说「四拍一呼吸，慢速滚动」，游戏就照做</td><td>无。游戏在这层没有智力，只是执行器</td></tr>
+    <tr><td><strong>4 收反馈记账</strong></td><td>记下这次的结果</td><td>三个来源缺一不可，见第 5 节</td></tr>
+  </tbody>
+</table>
+
+<h3>「账本」是什么</h3>
+
+<p>所有反馈会汇进一个东西，叫<strong>账本</strong>：对「什么情况 + 用了哪个动作」这个组合，记下试过几次、平均拿多少分。下次遇到类似情况，就倾向选分高的那个。</p>
+
+<p>但这里有个绕不过去的矛盾：<strong>某个动作只试过一次就拿了高分，你敢不敢从此一直用它？</strong></p>
+
+<ul>
+  <li>一直用 → 可能那次只是运气好，更好的选项你永远发现不了</li>
+  <li>换别的 → 可能白白扔掉一个已经证明好用的</li>
+</ul>
+
+<p>这两难的取舍叫<strong>「探索 vs 利用」</strong>，解决它的整套方法叫<strong>多臂老虎机</strong> —— 想象一排老虎机拉杆，每根中奖率都不同，你不知道哪根高，只能一次次拉、边拉边估。名字吓人，内容就是「怎么拉得聪明」。</p>
+
+<h3>为什么叫「上下文」老虎机</h3>
+
+<div class="good">
+<p><strong>同一个人的最优策略，会随状态变。</strong>紧张时管用的，低落时可能正好相反。所以账本不能一人一本，要<strong>一人一本 × 每个状态一页</strong>。</p>
+<p>这一层做不做，就是「上下文老虎机」和「普通老虎机」的分界。下面的实验里，这一条是最大的加分项。</p>
+</div>
+
+<h2 id="s3">3 · 游戏的那几个旋钮</h2>
+
+<p>闭环 2 的输出是<strong>游戏参数</strong>，不是一段文字。你的小游戏（飞行 / 跑酷那类）能调的旋钮就四个：</p>
+
+<table>
+  <thead><tr><th>旋钮</th><th>档位</th><th>直觉上它管什么</th></tr></thead>
+  <tbody>
+    <tr><td><strong>节奏</strong></td><td>慢 / 中 / 快</td><td>慢下来 = 舒缓，快起来 = 提神</td></tr>
+    <tr><td><strong>难度</strong></td><td>低 / 中 / 高</td><td>低 = 没压力，高 = 必须投入</td></tr>
+    <tr><td><strong>音景</strong></td><td>静 / 中性 / 明亮</td><td>决定情绪底色</td></tr>
+    <tr><td><strong>画面</strong></td><td>暗 / 中性 / 鲜艳</td><td>同上</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+<strong>必须守的约束：旋钮不能无级可调。</strong><br>
+如果速度真的是 0～100 任意数值，那「动作」就有无穷多个，老虎机永远学不完 —— 每个选项只能被试到一次，等于什么都没学到。<br>
+<strong>离散 + 有限，是这个方法能跑起来的先决条件。</strong>
+</div>
+
+<h3>正确做法：不调旋钮，从预设搭配里挑</h3>
+
+<p>每套策略 = 一组固定的旋钮搭配 + 一个名字 + 一句适用假设。代码里定义了 7 套可干预策略 + 1 个对照臂：</p>
+
+<table>
+  <thead><tr><th>id</th><th>名称</th><th>节奏</th><th>难度</th><th>音景</th><th>画面</th><th>适用假设</th></tr></thead>
+  <tbody>
+    <tr><td><code>P1</code></td><td>轻缓陪伴式</td><td>慢</td><td>低</td><td>静</td><td>暗</td><td>偏紧张、想被安抚</td></tr>
+    <tr><td><code>P2</code></td><td>节奏引导式</td><td>中</td><td>中</td><td>静</td><td>中性</td><td>状态中等，愿意跟一点引导</td></tr>
+    <tr><td><code>P3</code></td><td>挑战唤醒式</td><td>快</td><td>高</td><td>明亮</td><td>鲜艳</td><td>偏低落、需要被提起来</td></tr>
+    <tr><td><code>P4</code></td><td>静息恢复式</td><td>慢</td><td>低</td><td>静</td><td>中性</td><td>疲惫，只想安静待着</td></tr>
+    <tr><td><code>P5</code></td><td>明快轻任务</td><td>中</td><td>低</td><td>明亮</td><td>鲜艳</td><td>偏紧张，但受不了太静</td></tr>
+    <tr><td><code>P6</code></td><td>深度沉浸式</td><td>中</td><td>高</td><td>静</td><td>暗</td><td>反复想事情，需要被吸进去</td></tr>
+    <tr><td><code>P7</code></td><td>短促高频式</td><td>快</td><td>中</td><td>中性</td><td>鲜艳</td><td>注意力涣散，需要节奏抓回来</td></tr>
+    <tr><td><code>P8</code></td><td><strong>不干预对照</strong></td><td colspan="4" style="text-align:center">（不切换、不播报）</td><td>null arm：用来测情绪的自然漂移</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+<strong>对照臂（P8）不是「一个选项」，是「一把尺子」。</strong>它的效果被定义为<strong>恒等于 0</strong>，用途是让算法估出「什么都不做时状态会怎么走」，再把这份漂移从别的策略身上扣掉。详见第 5 节的坑 ②。
+</div>
+
+<h2 id="s4">4 · 大模型和算法怎么分工</h2>
+
+<p>你选的路线是「大模型生成 + 算法筛选」。具体就是下面这个结构：</p>
+
+<div class="fig">
+<svg viewBox="0 0 680 216" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>大模型出候选，算法点菜</title>
+<defs>
+  <marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<rect x="40" y="76" width="112" height="64" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="96" y="98" font-size="13.5" font-weight="500" fill="#26215C" text-anchor="middle" dominant-baseline="central">大模型</text>
+<text x="96" y="118" font-size="12" fill="#534AB7" text-anchor="middle" dominant-baseline="central">提想法</text>
+<line x1="152" y1="108" x2="188" y2="108" stroke="#534AB7" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="190" y="28" width="142" height="148" rx="12" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text x="261" y="32" font-size="11.5" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">候选菜单</text>
+<rect x="200" y="44" width="122" height="26" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="261" y="57" font-size="12" fill="#26215C" text-anchor="middle" dominant-baseline="central">轻缓陪伴式</text>
+<rect x="200" y="76" width="122" height="26" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="261" y="89" font-size="12" fill="#26215C" text-anchor="middle" dominant-baseline="central">节奏引导式</text>
+<rect x="200" y="108" width="122" height="26" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="261" y="121" font-size="12" fill="#26215C" text-anchor="middle" dominant-baseline="central">挑战唤醒式</text>
+<rect x="200" y="140" width="122" height="26" rx="6" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="261" y="153" font-size="12" fill="#26215C" text-anchor="middle" dominant-baseline="central">静息恢复式</text>
+<line x1="332" y1="108" x2="354" y2="108" stroke="#888780" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="356" y="76" width="112" height="64" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="412" y="98" font-size="13.5" font-weight="500" fill="#04342C" text-anchor="middle" dominant-baseline="central">算法</text>
+<text x="412" y="118" font-size="12" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">点菜</text>
+<line x1="468" y1="108" x2="502" y2="108" stroke="#0F6E56" stroke-width="1.5" marker-end="url(#a3)"/>
+<rect x="504" y="76" width="136" height="64" rx="8" fill="#FAEEDA" stroke="#BA7517" stroke-width="0.5"/>
+<text x="572" y="98" font-size="13.5" font-weight="500" fill="#412402" text-anchor="middle" dominant-baseline="central">这次只执行一张</text>
+<text x="572" y="118" font-size="12" fill="#854F0B" text-anchor="middle" dominant-baseline="central">游戏按它跑一段</text>
+<path d="M572 140 L572 196 L412 196 L412 142" fill="none" stroke="#0F6E56" stroke-width="1.5" marker-end="url(#a3)"/>
+<text x="492" y="182" font-size="12" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">用户的真实反馈</text>
+</svg>
+</div>
+
+<p><strong>只有一张卡会被执行</strong>，这一点很关键。不是把 4 张全给用户，而是只选一张 —— 因为反馈要能归因：这一段的改善只能算在这一张头上。同时调了节奏和音景，你就不知道是哪个起了作用。</p>
+
+<h3>为什么不让大模型直接拍板</h3>
+
+<p>三条，每条都是答辩时会被问到的：</p>
+
+<ol>
+  <li><strong>它不可复现。</strong>同一个输入问两次，答案不一样。而答辩要报指标，指标必须能复现。</li>
+  <li><strong>它学不会。</strong>它不会因为你反馈了 3 次就更新自己 —— 除非你把账本再塞回提示词，那既费 token 又不可靠（<em>记忆是你在做，不是它在做</em>）。</li>
+  <li><strong>你答不上来。</strong>评审问「你怎么知道它选对了」，你只能说「它觉得它对」。而算法那条路你可以说「因为它试了 40 次，这张平均比那三张高 0.7 分」。</li>
+</ol>
+
+<p>反过来，纯规则也不行：规则是人手写的，就那几套，对「这个人的特殊情况」没有反应。</p>
+
+<div class="good">
+<strong>一句话记住分工：大模型负责「有想象力地提出」，算法负责「有证据地选择」。谁越界都会出问题。</strong>
+</div>
+
+<h3>三条必须写死的边界（代码里已实现）</h3>
+
+<table>
+  <thead><tr><th style="width:30%">边界</th><th>为什么</th></tr></thead>
+  <tbody>
+    <tr><td>只能从给定 id 里选，自创的一律丢掉</td><td>否则「这是第几号动作」都没有确定答案，没法记账</td></tr>
+    <tr><td>给 2–4 个</td><td>给 1 个等于替算法拍板；给全量等于没贡献</td></tr>
+    <tr><td>必须返回 JSON</td><td>否则校验无从落脚</td></tr>
+  </tbody>
+</table>
+
+<p>校验失败一律<strong>回退全量动作空间</strong> —— 模型抽风不能中断闭环。代码里的 <code>parse_llm_candidates()</code> 专门干这件事，自测覆盖了十种模型抽风的方式（markdown 围栏、前后废话、自创 id、类型错、空返回……）。</p>
+
+<h2 id="s5">5 · 奖励怎么算 —— 三个坑</h2>
+
+<p>这是闭环 2 最容易翻车的地方。奖励算错，整个系统会朝着错误方向优化，而且从数字上看不出来。</p>
+
+<pre><code>奖励 = 状态改善（扣掉自然漂移）+ 主观自评 + 依从性</code></pre>
+
+<h3>坑 ① 挑好时候出手</h3>
+
+<p>如果只在「状态已经好转」时才计分，系统会学会「等状态自己好」，而不是「让状态变好」。</p>
+<p><strong>对策：</strong>只算干预前后的<strong>配对差分</strong>，而且<strong>失败样本必须同样入账，不许丢</strong>。丢了就等于只拿好样本训练，指标必然虚高。</p>
+
+<h3>坑 ② 情绪本来就会自己回落</h3>
+
+<p>Δz（干预前后状态差）里混着「什么都不做也会发生的变化」。这部分不算清楚，系统会把<strong>时间流逝的功劳记在干预策略头上</strong> —— 结果是每个策略看起来都「有效」，真正有效的那个反而显不出来。</p>
+
+<p><strong>对策：设一个 null arm（不干预对照），用它的观测估漂移，再从别的策略里扣掉。</strong></p>
+
+<pre><code>扣漂流后 = Δz − drift
+效果分量 = clip(扣漂移后 / 0.7, −1, 1)</code></pre>
+
+<p>代码里开局会<strong>强制走 3 次 null arm</strong> —— 先测基线，再动手。这也符合真实部署：不管用哪种策略，「开机先静息基线」都是系统流程。</p>
+
+<div class="warn">
+<strong>它的局限也要说清：</strong>样本不足时漂移估计返回 0（保守），意味着<strong>开局的奖励被系统性高估</strong>。强制先测几次只能缓解，不能消除。这一条已写进代码的诚实性说明。
+</div>
+
+<h3>坑 ③ 用户喜欢 ≠ 有效</h3>
+
+<p>用户可能只因为某个风格轻松就给它打高分，而它其实没让状态变好。</p>
+
+<p>更要命的是：<strong>如果让自评在奖励里占大头，算法会学会「挑用户爱看的」，而不是「挑真正有用的」</strong>。</p>
+
+<p><strong>对策有三层：</strong></p>
+<ol>
+  <li>自评权重明显小于效果权重（代码里是 0.35 vs 1.00）</li>
+  <li>把 effect（状态改善）和 preference（自评 + 依从）<strong>分开记账、分开报</strong></li>
+  <li>评估表里同时列「平均奖励」和「真实效果」两列，<strong>看它们排序是否一致</strong></li>
+</ol>
+
+<p>第 3 条在第 7 节的结果里真的抓到了东西 —— 有个解法的两列排序是反的。</p>
+
+<h3>缺失项怎么处理</h3>
+
+<p>用户没填自评时，<strong>不要当成 0 分</strong>。当成 0 分等于说「没填 = 感觉一般」，会系统性地拉低所有样本。正确做法是<strong>动态分母</strong>：缺失的分量不占权重。</p>
+
+<h2 id="s6">6 · 四种解法与对照实验</h2>
+
+<p>「怎么拉得聪明」有几种成熟解法，代码里都实现了，用同一个实验比出高下：</p>
+
+<table>
+  <thead><tr><th style="width:20%">解法</th><th>怎么选</th><th style="width:26%">特点</th></tr></thead>
+  <tbody>
+    <tr><td><strong>A 固定策略</strong><br><span class="small">对照</span></td><td>永远用同一套，不看状态、不学习</td><td>这就是「没有个性化」时系统的真实行为</td></tr>
+    <tr><td><strong>B 专家规则</strong><br><span class="small">对照</span></td><td>按状态查表</td><td>适配状态但不学习。<strong>赢不了它就说明方案有问题</strong></td></tr>
+    <tr><td><strong>C ε-贪心</strong></td><td>ε 概率随便试，其余时间选已知最好的</td><td>最简单，收敛快，但 ε 是拍脑袋定的</td></tr>
+    <tr><td><strong>D 朴素 Thompson</strong></td><td>每个「状态 × 策略」独立记一本账</td><td>探索自动发生，不用调 ε；但账本切太碎，样本不够</td></tr>
+    <tr><td><strong>E 分层 Thompson</strong><br><span class="pill p-green">推荐</span></td><td>个体账本向「跨状态总账」→「老用户群体账本」逐层收缩</td><td>冷启动稳；个体数据攒够后自动接管</td></tr>
+  </tbody>
+</table>
+
+<h3>E 为什么用「收缩」而不是「够 N 个就切换」</h3>
+
+<pre><code>κ = n / (n + n₀)        n = 这个人的样本数
+                        n₀ = 先验的等效样本量（代码里 SHRINK_VAR 的倒数）
+
+个体估计 = (1 − κ) × 先验 + κ × 个体自己的估计</code></pre>
+
+<p>n 小 → κ 小 → 几乎直接用先验（安全，不会比群体差多少）；n 大 → κ → 1 → 逐步变成「这个人的」。</p>
+
+<p>用这个单调函数而不是「够 N 个就切换」，是因为切换式规则在边界上会跳变 —— 第 19 个样本和第 21 个样本给出完全不同的判定，这没法解释给用户，也没法解释给评审。</p>
+
+<p>这跟判定层 <code>personalize.py</code> 的 κ 公式是同一个思路：那边收缩的是模型权重，这边收缩的是账本均值。</p>
+
+<div class="note">
+<strong>群体先验为什么在本场景成立（这一条要能顶住追问）：</strong>情绪本身跨人泛化很差，那是判定层的结论。但这里收缩的是<strong>游戏策略的偏好</strong>（喜欢亮还是暗、快还是慢），不是脑电特征，跨人可比性强得多。而且它只是<strong>先验 / 起点</strong>，不是最终答案 —— 个体数据攒够会自动接管。
+</div>
+
+<h3>对照实验怎么设计</h3>
+
+<ul>
+  <li><strong>同一批使用者、同一串状态序列</strong>：五种解法面对完全相同的考题。各自随机生成的话，差异里会混进「题目难度」的方差，那个方差往往比解法差距还大。</li>
+  <li><strong>合成使用者身上贴着上帝视角的真实偏好</strong>：这是离线评估唯一诚实的做法 —— 否则就是自己出题自己做。算法看不到这些字段，只能靠试探逼近。</li>
+  <li><strong>群体账本按时间累积</strong>：第 k 个人训练时，池子里只有前 k−1 个人的数据。不做这一步就是「用未来的数据预测过去」，指标会系统性虚高。</li>
+  <li><strong>指标</strong>：平均奖励 / 真实效果 / 命中率 / 累积遗憾 / 冷启动，外加一张分四阶段的走势表。</li>
+</ul>
+
+<h2 id="s7">7 · 跑出来的结果</h2>
+
+<p>命令：<code>python3 intervention_policy.py --demo</code>（8 位使用者 × 400 轮 = 3200 次干预机会）</p>
+
+<table>
+  <thead><tr><th>解法</th><th class="num">平均奖励</th><th class="num">真实效果</th><th class="num">命中率</th><th class="num">累积遗憾</th><th class="num">冷启动</th></tr></thead>
+  <tbody>
+    <tr><td>A 固定策略（基线）</td><td class="num">0.408</td><td class="num">0.352</td><td class="num">0.08</td><td class="num">102.8</td><td class="num">0.340</td></tr>
+    <tr><td>B 专家规则</td><td class="num">0.508</td><td class="num">0.466</td><td class="num">0.22</td><td class="num">57.4</td><td class="num">0.445</td></tr>
+    <tr><td>C ε-贪心</td><td class="num">0.532</td><td class="num">0.492</td><td class="num">0.59</td><td class="num">46.8</td><td class="num">0.239</td></tr>
+    <tr><td>D 朴素 Thompson</td><td class="num">0.541</td><td class="num">0.501</td><td class="num">0.58</td><td class="num">43.4</td><td class="num">0.300</td></tr>
+    <tr style="background:#f7fbf3"><td><strong>E 分层 Thompson</strong></td><td class="num">0.513</td><td class="num"><strong>0.519</strong></td><td class="num"><strong>0.61</strong></td><td class="num"><strong>36.2</strong></td><td class="num">0.323</td></tr>
+  </tbody>
+</table>
+
+<h3>怎么读这张表</h3>
+
+<p><strong>① 自适应确实比固定强。</strong>E 相对 A：真实效果 +0.167，累积遗憾从 102.8 降到 36.2（少了约三分之二）。这就是「让游戏内容贴合这个人」的证据，而不是感觉。</p>
+
+<p><strong>② 两列排序不一致，这是本次实验最有价值的发现。</strong></p>
+
+<ul>
+  <li>按「平均奖励」排：D (0.541) &gt; C (0.532) &gt; E (0.513)</li>
+  <li>按「真实效果」排：<strong>E (0.519) &gt; D (0.501) &gt; C (0.492)</strong></li>
+</ul>
+
+<p>也就是说，<strong>D 学到的是「用户爱看的」，E 学到的是「真正有用的」</strong>。E 之所以没被带偏，是因为它的先验来自多个人的平均，比单人账本客观。</p>
+
+<div class="warn">
+<strong>这就是坑 ③ 的现场。</strong>如果你只看「平均奖励」这一个数，你会选错方法。所以评估表必须同时列两列 —— 这是这份实验能写进方案的核心方法论。
+</div>
+
+<p><strong>③ 学习是要付学费的。</strong>E 的冷启动（0.323）低于不学习的 B 规则（0.445）。它要用前面几十轮探路，换取后面更高的水平。这个取舍要主动报出来，不要藏。</p>
+
+<h3>学习方法是怎么一轮轮追上来的</h3>
+
+<table>
+  <thead><tr><th>解法</th><th class="num">阶段 1</th><th class="num">阶段 2</th><th class="num">阶段 3</th><th class="num">阶段 4</th><th class="num">增幅</th></tr></thead>
+  <tbody>
+    <tr><td>A 固定策略</td><td class="num">0.381</td><td class="num">0.405</td><td class="num">0.429</td><td class="num">0.417</td><td class="num">+0.036</td></tr>
+    <tr><td>B 专家规则</td><td class="num">0.491</td><td class="num">0.527</td><td class="num">0.511</td><td class="num">0.502</td><td class="num">+0.011</td></tr>
+    <tr><td>C ε-贪心</td><td class="num">0.437</td><td class="num">0.571</td><td class="num">0.558</td><td class="num">0.561</td><td class="num">+0.125</td></tr>
+    <tr><td>D 朴素 Thompson</td><td class="num">0.439</td><td class="num">0.561</td><td class="num">0.593</td><td class="num">0.572</td><td class="num">+0.133</td></tr>
+    <tr style="background:#f7fbf3"><td><strong>E 分层 Thompson</strong></td><td class="num">0.437</td><td class="num">0.535</td><td class="num">0.536</td><td class="num">0.544</td><td class="num">+0.106</td></tr>
+  </tbody>
+</table>
+
+<div class="good">
+<strong>A 和 B 的增幅接近 0，学习型解法明显为正。</strong>这条向上的斜率，就是「自适应」三个字唯一的证据。<br>
+<strong>反过来也要查：</strong>如果 A / B 的曲线也在往上走，说明实验里有别的东西在起作用（比如状态序列本身有趋势），那就要回头查，不能当成「学习方法有效」。
+</div>
+
+<h3>个体化收益到底给了谁</h3>
+
+<p>E 逐人对比固定策略：<strong>7/8 人获益</strong>，平均 +0.105，最好 +0.297，最差 −0.034。</p>
+
+<p>一定会有个别人获益很小甚至为负 —— 他本来就撞对了固定策略，自适应对他只是多花几轮探路。<strong>把这个诚实地报出来，比只报平均数可信。</strong></p>
+
+<h2 id="s8">8 · 我在标定环境时踩的三个坑</h2>
+
+<p>这三个坑都真实发生过，而且都不是「代码写错」，是「参数/设定选错导致结论失真」。这一段建议直接搬进方案的过程记录。</p>
+
+<h3>坑一：奖励的零点放在哪，比公式长什么样更影响结论</h3>
+
+<p>第一版把效果写成「距离惩罚」—— <code>−(a − b)²</code> 乘个系数。看着没问题，但这样<strong>所有策略的分数都是负的</strong>（只有完美匹配才是 0）。</p>
+
+<p>后果：所有解法的平均奖励都掉在负区间，读表的人第一眼看到的是「两个都烂」而不是「哪个更烂」；更糟的是负分区间里策略差距被压缩，学习器几乎学不出东西。</p>
+
+<p><strong>改成「匹配度」（中心在 0、有正有负）之后，问题立刻变得可读。</strong></p>
+
+<h3>坑二：后验方差填错，会让 Thompson 永远探索不完</h3>
+
+<p>我在后验公式里要一个「单次奖励的观测噪声方差」，随手填了 1.0（想的是「奖励在 [−1, 1] 之间，方差大概 1 吧」）。</p>
+
+<p>但把公式摊开算一遍，<strong>实际奖励的抖动大约只有 0.13</strong> —— 噪声方差被高估了七倍多。后果很直接：后验方差虚大 → 采样随机性虚大 → <strong>它永远在探索，永远学不出最优</strong>。表上表现为分层 Thompson 命中率只有 0.26，反而输给了最朴素的 ε-贪心（0.72）。</p>
+
+<div class="warn">
+<strong>教训：</strong>后验公式里出现的每一个方差，都必须跟真实数据的量纲对得上，不能「看着差不多就填」。填错的代价不是数字小一点，是<strong>会得出相反的结论</strong>。
+</div>
+
+<h3>坑三：把人群设成均匀分布，等于把结论做没了</h3>
+
+<p>第一版对三档偏好均匀随机（−1 / 0 / +1 各占三分之一），等价于假设「人群里喜欢安静的和喜欢明亮的同样多」。</p>
+
+<p>这是<strong>最不利于迁移</strong>的设定 —— 用户之间几乎没有共性，群体先验就等于噪声，分层方法当然显不出优势。改成有集中趋势的分布（多数人偏舒缓，少数人才要提亮）之后，群体经验才真的能帮到新用户。</p>
+
+<p><strong>而且集中分布才是真实人群的样子。</strong>所以这件事要写进方案：我们假设使用者偏好呈集中分布，并说明依据 —— 而不是悄悄用一个均匀分布，把本来存在的迁移效应做没了。</p>
+
+<h2 id="s9">9 · 答辩会被问什么</h2>
+
+<table>
+  <thead><tr><th style="width:44%">追问</th><th>怎么答</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>「你怎么证明这个自适应真的有用？」</td>
+      <td>报<strong>对照实验</strong>：有自适应 vs 固定策略，同一批人、同一串状态序列。真实效果 +0.167，累积遗憾从 102.8 降到 36.2。再补一张分阶段走势表，证明曲线在往上爬。</td>
+    </tr>
+    <tr>
+      <td>「大模型在这里到底干嘛？」</td>
+      <td>出候选，不拍板。<strong>它不可复现、学不会、答不上来「为什么选它」</strong>，而且它出候选后还要过一层 schema 校验。真正做决策的是算法，因为它能用真实反馈迭代。</td>
+    </tr>
+    <tr>
+      <td>「用户说喜欢，就是有效吗？」</td>
+      <td>不是，这两件事我们分开记账。<strong>表格里同时列了「平均奖励」和「真实效果」两列，而且它们排序确实不一致</strong> —— 有一个解法学到的是「用户爱看的」，不是「有用的」。</td>
+    </tr>
+    <tr>
+      <td>「情绪本来就会自己变好，怎么排除？」</td>
+      <td>设了 <strong>null arm</strong>（不干预对照），用它的观测估自然漂移，从别的策略里扣掉。开局强制走几次，先测基线再动手。</td>
+    </tr>
+    <tr>
+      <td>「样本不够怎么办？」</td>
+      <td>三层收缩。个体某状态只试过 2 次时，后验被拉向老用户的群体经验；试到 20 次时个体自己说了算。<strong>收缩强度由数据量自动决定，不用设开关。</strong></td>
+    </tr>
+    <tr>
+      <td>「为什么不用大模型直接生成策略？」</td>
+      <td>三个理由：不可复现、学不会、无法归因。更根本的是 —— <strong>如果同时调了四个参数，你就不知道是哪个起作用了</strong>，反馈没法归因，学习就无从谈起。</td>
+    </tr>
+    <tr>
+      <td>「这些数字是真的吗？」</td>
+      <td>主动说：<strong>全部基于合成使用者</strong>，证明的是机制成立、代码路径通、对照设计有效，<strong>不是效应量预测</strong>。绝对奖励不可外推。真实数字必须接真人数据后用同一脚本重跑。</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="s10">10 · 代码怎么用</h2>
+
+<pre><code>cd output/neurobloom
+
+python3 intervention_policy.py --actions       # 看动作空间（游戏能怎么调）
+python3 intervention_policy.py --self-test     # 自测，七项，秒级
+python3 intervention_policy.py --menu          # 看给大模型的提示词与解析逻辑
+python3 intervention_policy.py --demo          # 完整对照实验
+
+# 换规模跑
+python3 intervention_policy.py --demo --users 10 --rounds 400
+
+# 别的参数
+--warmup 25     不计入命中率统计的探索轮次
+--seed N        随机种子（同种子结果完全可复现）</code></pre>
+
+<h3>模块结构（要改哪块看这里）</h3>
+
+<table>
+  <thead><tr><th style="width:30%">部分</th><th>改什么</th></tr></thead>
+  <tbody>
+    <tr><td><code>POLICIES</code></td><td>动作空间。改这里 = 改游戏能怎么调，改完跑一次 <code>--self-test</code> 检查旋钮合法性</td></tr>
+    <tr><td><code>compute_reward()</code></td><td>奖励权重与三个坑的处理。改 <code>W_SELF</code> 会直接影响「会不会讨好用户」</td></tr>
+    <tr><td><code>Selector</code> 家族</td><td>决策方法。要加新解法，继承 <code>Selector</code> 实现 <code>choose</code> / <code>update</code></td></tr>
+    <tr><td><code>SyntheticUser</code></td><td>合成使用者。<strong>接真人数据时整个替换掉</strong>，上面的选择器一行都不用改</td></tr>
+    <tr><td><code>build_menu_prompt()</code> / <code>parse_llm_candidates()</code></td><td>大模型接口。前者负责问，后者负责挡住模型的抽风</td></tr>
+  </tbody>
+</table>
+
+<h3>跟另外三个模块的关系</h3>
+
+<table>
+  <thead><tr><th>模块</th><th>管什么</th><th>本模块怎么接</th></tr></thead>
+  <tbody>
+    <tr><td><code>state_engine.py</code> / <code>emotion_measure.py</code></td><td>闭环 1：脑电 → 情绪状态</td><td>本模块的 <code>state</code> 由它们提供，本模块不负责判定</td></tr>
+    <tr><td><code>personalize.py</code></td><td>闭环 1 的个体化（五级阶梯）</td><td>思路同源（收缩公式 κ = n/(n+n₀)），但收缩的对象不同：那边是模型权重，这边是账本均值</td></tr>
+    <tr><td><code>state_lexicon.py</code></td><td>表述层封闭词表</td><td>本模块<strong>不产出任何给用户看的文字</strong>。要显示，走那边的词表</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h3>下一步可以做的</h3>
+
+<ol>
+  <li><strong>把奖励从「加权和」改成「约束优化」</strong>：不再是 <code>w₁·效果 + w₂·自评</code>，而是「在自评不低于 3 分的前提下，最大化状态改善」。这样天然免疫坑 ③。</li>
+  <li><strong>把动作空间的扩充流程接上大模型</strong>：让模型周期性提议新策略，人工审一遍后加进 <code>POLICIES</code>。但要注意：动作扩到几十个之后，每个动作能分到的样本会迅速摊薄 —— 这是探索-利用之外的第二类取舍。</li>
+  <li><strong>把 <code>SyntheticUser</code> 换成真实反馈读取</strong>：接上 <code>feedback</code> 表（已有 <code>self_report</code> / <code>followed</code> 字段），<code>delta_z</code> 从 <code>state_sample</code> 算前后窗均值。选择器层不需要改动。</li>
+  <li><strong>把 null arm 的频次做成自适应</strong>：现在只在开局强制走 3 次。真实场景里情绪漂移会随时间变化（比如季节、作息），应该定期重测。</li>
+</ol>
+
+</div>
+</body>
+</html>

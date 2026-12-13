@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公开数据集去哪找 · 下载与核对清单（NeuroBloom）</title>
+<style>
+  :root{
+    --ink:#1f2328; --ink2:#4b5157; --ink3:#7a8288;
+    --line:#e3e6ea; --bg:#fff; --bg2:#f7f8fa; --bg3:#f1f3f5;
+    --blue:#2f6fb5; --blue-bg:#eaf2fb;
+    --green:#3f7d34; --green-bg:#eaf3e5;
+    --amber:#9a6a10; --amber-bg:#fbf2e0;
+    --coral:#b4502a; --coral-bg:#fbeee8;
+    --purple:#5a4ba8; --purple-bg:#efedfa;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg2);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.75;-webkit-font-smoothing:antialiased;}
+  .page{max-width:1020px;margin:0 auto;padding:48px 32px 80px;}
+  header.doc{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:30px;}
+  header.doc .kicker{font-size:13px;color:var(--ink3);letter-spacing:.06em;margin-bottom:10px;}
+  header.doc h1{font-size:27px;line-height:1.35;margin:0 0 10px;font-weight:600;letter-spacing:-.01em;}
+  header.doc .sub{font-size:14px;color:var(--ink2);}
+  .tags{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;}
+  .tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bg3);color:var(--ink2);border:1px solid var(--line);}
+  .tag.ok{background:var(--green-bg);color:var(--green);border-color:#cfe3c7;}
+  .tag.warn{background:var(--amber-bg);color:var(--amber);border-color:#eddcb8;}
+  .tag.no{background:var(--coral-bg);color:var(--coral);border-color:#f0d3c6;}
+  h2{font-size:19px;margin:46px 0 14px;padding-left:12px;border-left:4px solid var(--ink);font-weight:600;}
+  h2 .n{color:var(--ink3);font-weight:500;margin-right:8px;}
+  h3{font-size:15.5px;margin:28px 0 10px;font-weight:600;}
+  h4{font-size:14px;margin:18px 0 8px;font-weight:600;color:var(--ink2);}
+  ul,ol{margin:0 0 14px;padding-left:22px;} li{margin:5px 0;}
+  .lead{font-size:15px;color:var(--ink2);}
+  .callout{border-radius:10px;padding:16px 18px;margin:16px 0;background:var(--blue-bg);border:1px solid #cfe0f2;}
+  .callout .t{font-weight:600;margin-bottom:6px;font-size:14px;}
+  .callout.warn{background:var(--amber-bg);border-color:#eddcb8;} .callout.warn .t{color:var(--amber);}
+  .callout.danger{background:var(--coral-bg);border-color:#f0d3c6;} .callout.danger .t{color:var(--coral);}
+  .callout.good{background:var(--green-bg);border-color:#cfe3c7;} .callout.good .t{color:var(--green);}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:var(--bg3);font-weight:600;font-size:12.5px;color:var(--ink2);}
+  tr:last-child td{border-bottom:none;}
+  td.k{font-weight:600;white-space:nowrap;}
+  .sm{font-size:13px;color:var(--ink3);}
+  code{background:var(--bg3);padding:1px 6px;border-radius:5px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;}
+  pre{background:#1f2328;color:#e8eaed;border-radius:10px;padding:14px 16px;overflow-x:auto;
+    font-size:12.5px;line-height:1.6;font-family:ui-monospace,Menlo,monospace;margin:12px 0;}
+  pre .c{color:#9aa0a6;} pre .g{color:#8fd694;} pre .y{color:#e8c07d;}
+  .card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:18px 0;}
+  .card > .h{font-size:16px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:2px;flex-wrap:wrap;}
+  .card .meta{font-size:13px;color:var(--ink3);margin-bottom:12px;}
+  .num{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;
+    border-radius:7px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:0 7px;}
+  .num.b{background:var(--blue);} .num.g{background:var(--green);}
+  .num.p{background:var(--purple);} .num.a{background:var(--amber);} .num.c{background:var(--coral);}
+  .expect{border-left:3px solid var(--green);background:var(--green-bg);border-radius:0 8px 8px 0;
+    padding:11px 15px;margin:12px 0;font-size:13.5px;}
+  .expect .t{font-weight:600;color:var(--green);margin-bottom:4px;font-size:13px;}
+  .check{list-style:none;padding-left:0;}
+  .check li{padding-left:26px;position:relative;margin:8px 0;}
+  .check li:before{content:"☐";position:absolute;left:4px;top:0;font-size:15px;color:var(--ink3);}
+  .path{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--bg3);
+    padding:2px 7px;border-radius:5px;word-break:break-all;}
+  footer.foot{margin-top:52px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink3);}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="doc">
+  <div class="kicker">NeuroBloom · 兴智杯医疗赛道（方向 5）· 情绪调节场景</div>
+  <h1>公开数据集去哪找：平台清单 + 下载什么 + 下载后该看到什么</h1>
+  <div class="sub">回答两个问题：<b>去哪儿下</b>、<b>下完之后我手里应该有什么</b>。网址与文件结构已于 2026-10-14 逐个实测。</div>
+  <div class="tags">
+    <span class="tag ok">分三层：今天就能拿 / 填表申请 / 备查</span>
+    <span class="tag ok">每个数据集附"下载后核对清单"</span>
+    <span class="tag no">DEAP 官方入口已下线，改走镜像（见 B1）</span>
+    <span class="tag warn">SEED 需签协议，越早交越好</span>
+    <span class="tag">含一个自动探查脚本 inspect_dataset.py</span>
+  </div>
+</header>
+
+<h2><span class="n">00</span>先搞清楚："一份数据集"到底是几样东西</h2>
+
+<p class="lead">很多人下载完发现解压出一堆不知道是什么的文件，然后卡住。原因是没先想清楚——<b>一份能用的数据集，必须是三件套齐全</b>。缺任何一件，它都不能写进方案。</p>
+
+<table>
+  <thead><tr><th style="width:16%">三件套</th><th style="width:30%">是什么</th><th>缺了会怎样</th></tr></thead>
+  <tbody>
+    <tr><td class="k">① 信号数据</td><td>脑电波本身。可能是 <code>.dat</code> / <code>.mat</code> / <code>.csv</code> / <code>.edf</code> / <code>.gdf</code> / <code>.set</code></td><td>没数据，一切无从谈起</td></tr>
+    <tr><td class="k">② 标签 / 自评</td><td>每一段信号对应的人为评分。<b>可能内嵌在数据文件里</b>（DEAP 就是这样），也可能是独立文件（SEED 是 <code>label.mat</code>）</td><td><b>没有真值就无法验证准确率</b>——这是评审第 1 条的核心，缺了这一件等于白下</td></tr>
+    <tr><td class="k">③ 说明文档</td><td><code>readme.txt</code> 或原始论文 PDF</td><td>你会不知道通道顺序、基线在哪一段、标签是几点评分——<b>算出来的特征全错</b></td></tr>
+  </tbody>
+</table>
+
+<h3>另外还要额外抄下四样"元信息"</h3>
+<p>这四样不写在数据文件里，但方案书里每一个数字都依赖它们。下载时顺手记进表里（模板见第 03 节）：</p>
+<table>
+  <thead><tr><th style="width:22%">元信息</th><th>为什么必须有</th></tr></thead>
+  <tbody>
+    <tr><td class="k">被试人数</td><td>决定了你能不能说"跨被试验证"——3 个人做跨被试没有统计意义</td></tr>
+    <tr><td class="k">通道数</td><td>决定你要不要做通道适配（62 通道的数据和 14 通道的头环不是一回事）</td></tr>
+    <tr><td class="k">采样率</td><td>决定重采样这一步怎么做、会不会失真</td></tr>
+    <tr><td class="k">试次 × 时长</td><td>决定你能切出多少个样本——样本太少，准确率的置信区间宽到没法报</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn">
+  <div class="t">最重要的一句</div>
+  数据集里<b>一定不会有的东西</b>是你们游戏产生的行为数据——训练时长、关卡完成率、主动重玩次数。全世界没有任何公开数据集会记录这些，因为它们只存在于你们的系统里。<b>所以"公开数据 + 自产行为数据"是两套材料，方案里要分开写、分开标注</b>，不能混在一起当成一份数据。
+</div>
+
+<h2><span class="n">01</span>入口清单，按"多久能拿到"分三层</h2>
+
+<p class="lead">不要挨个网站去逛。下面这几个入口已经覆盖了你们真正需要的全部，按拿到手的快慢排。<b>其中一个（QMUL）当前不可用，已在表里标出替代路线。</b></p>
+
+<table>
+  <thead><tr><th style="width:20%">入口</th><th style="width:24%">最快多久拿到</th><th>它能给你什么</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">Zenodo</td>
+      <td><span class="tag ok">几分钟～几天</span></td>
+      <td>DREAMER 数据集（情绪，23 人，14 通道）。<b>通道数与消费级头环最接近，还带效价/唤醒自评</b>——对你们是最贴合的一个</td>
+    </tr>
+    <tr>
+      <td class="k">NEMAR / OpenNeuro</td>
+      <td><span class="tag ok">半小时～几小时</span></td>
+      <td>BIDS 格式的大仓库，几百个 EEG 数据集。<b>Kumar2024 纵向数据集在这里</b>（18 人 × 6 次，用来做"跨次变化"）</td>
+    </tr>
+    <tr>
+      <td class="k">MOABB</td>
+      <td><span class="tag ok">一条命令</span></td>
+      <td><code>pip install moabb</code>，158 个数据集统一接口。<b>最省事的起点</b>——不用自己处理文件格式</td>
+    </tr>
+    <tr>
+      <td class="k">QMUL 官方页<br><span class="sm">已下线</span></td>
+      <td><span class="tag no">站点挂了</span></td>
+      <td><b>DEAP</b> 与 <b>AMIGOS</b> 的原始发布入口。实测该目录已返回 503/404，<b>官方直连这条路暂时不通</b>——改走 Kaggle / Hugging Face 镜像，办法见 <b>B1</b></td>
+    </tr>
+    <tr>
+      <td class="k">SJTU BCMI（上海交大）</td>
+      <td><span class="tag warn">签协议，1～2 周</span></td>
+      <td><b>SEED / SEED-IV</b>。标签是三分类情绪（积极/中性/消极），最贴近你们的场景。<b>国内站点，访问最快，中文沟通</b></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout good">
+  <div class="t">为什么可以并行</div>
+  「拿数据」和「写代码」不冲突。建议<b>今天就把 SEED 的申请表交出去挂着</b>，同时用 DREAMER（Zenodo）或 DEAP（镜像，见 B1）先把链路跑通。<b>不需要等审批结果才能开工</b>。
+</div>
+
+<h2><span class="n">02</span>逐个数据集：去哪下、下什么、下完该看到什么</h2>
+
+<div class="card">
+  <div class="h"><span class="num b">A1</span>DREAMER —— 今天就能拿，且最适合你们</div>
+  <div class="meta">23 人 · 14 通道 Emotiv EPOC · 128 Hz · 18 个电影片段 · 自带效价/唤醒/支配度自评</div>
+
+  <h4>去哪下</h4>
+  <ul>
+    <li>主入口：<code>https://zenodo.org/records/546113</code>（记录号与发布方都核对过：英国西苏格兰大学 Katsigiannis &amp; Ramzan）</li>
+    <li><b>它不是 QMUL 的数据集</b>，也不在 QMUL 那个站点上——所以上面 DEAP 那个链接失效的问题跟它无关，两条路要分开看</li>
+  </ul>
+
+  <div class="callout warn">
+    <div class="t">点进去第一件事：看文件区是"有文件"还是"只有申请按钮"</div>
+    不用读说明、不用找入口，看 <b>Files 那一栏</b>就够了，5 秒钟能判断：
+    <table style="margin:10px 0 0">
+      <thead><tr><th style="width:34%">你在文件区看到</th><th>意味着</th></tr></thead>
+      <tbody>
+        <tr><td class="k">列出 <code>DREAMER.mat</code> 等文件名<br>+ 一排 Download 按钮</td><td><b>直接下</b>。点文件名或 Download all 就开始，不需要账号、不需要申请</td></tr>
+        <tr><td class="k">只有一个 <b>Request access</b> 按钮</td><td><b>要申请</b>。填用途说明（<b>用学校邮箱</b>）→ 收到回执邮件 → 审核 → 通过后发你一个<b>私人链接</b>，从那个链接下</td></tr>
+      </tbody>
+    </table>
+    <b>注意申请的后续约束</b>：走申请通道拿到的数据，回执里通常会明确写"<b>不得转发给他人</b>"。这跟"下完自己用"是两件事——<b>如果拿到了私人链接，不要把文件或链接放进任何共享盘、群聊或比赛材料里</b>，否则是违反授权条款。
+  </div>
+
+  <div class="callout danger">
+    <div class="t">实测到一件值得记下来的事：这条记录没有可解析的 DOI</div>
+    我查了 DOI 的注册库（DataCite）：<code>10.5281/zenodo.546113</code> <b>查不到</b>，返回"资源不存在"；同一时刻相邻的记录号 546110 / 546111 / 546112 / 546114 / 546115 <b>都能正常查到</b>——所以这不是网络问题，是这条记录本身没有登记 DOI。<br>
+    <b>结论：不要引用 Zenodo 的 DOI</b>。引用一律写论文：Katsigiannis &amp; Ramzan, <i>IEEE J. Biomed. Health Inform.</i> 22(1):98–107, 2018，DOI <code>10.1109/JBHI.2017.2688239</code>（<b>这个已验证能正常解析到 IEEE</b>）；数据来源写 Zenodo 记录号 546113 即可。<br>
+    这件事本身也说明：<b>老数据集的"官方入口"是会坏的</b>，引用时把论文 DOI 和记录号一起写上，比只写一个网址安全。
+  </div>
+
+  <ul>
+    <li><b>提醒（2026-10-14 实测）</b>：这台机器上 <code>zenodo.org</code> 域名能解析但连不上（换成 IP 直连也一样），<b>部分网络环境下 Zenodo 访问不稳定</b>。你们点一下试试——<b>如果能打开就正常下；打不开别反复折腾，直接换下一条的 Gitee 镜像</b></li>
+    <li>备选：Gitee 上有镜像仓库 <code>gitee.com/CodeStoreHub/Emotion-Recognition-Dataset</code>（实测可访问，国内快）。<b>但引用时仍要写官方出处</b>（Zenodo 记录号 + 论文 DOI，见上文），并且——<b>如果这条记录本身是需要申请的，走镜像就等于绕过了发布方的授权渠道</b>，这一点必须在方案里写出来，别装作不知道</li>
+    <li>另一条线索：Hugging Face 上有 <code>wbxlala/Dreamer_Valence</code> / <code>Dreamer_Arousal</code> / <code>Dreamer_Dominance</code> 三个仓库，名字像是按维度切分过的版本——<b>可能是特征而不是原始信号，下之前先用探查脚本看清结构再决定用不用</b></li>
+    <li>还有个"别人已经处理好的"参照：<code>huggingface.co/datasets/monster-monash/DREAMERA</code>（MONSTER 项目的版本，已切成 2 秒一段、效价/唤醒二分类、并按被试划分交叉验证折）。<b>它的用法是"对照"，不是"主数据"</b>——因为预处理不是你们做的，报准确率时说不清是哪一步的贡献。</li>
+  </ul>
+
+  <h4>你会下到什么</h4>
+  <p>下载物非常干净，主要就两个文件：</p>
+  <table>
+    <thead><tr><th style="width:34%">文件</th><th>是什么</th></tr></thead>
+    <tbody>
+      <tr><td class="k"><code>DREAMER.mat</code></td><td>全部数据，MATLAB 格式。用 MATLAB 打开会得到一个名为 <code>DREAMER</code> 的变量</td></tr>
+      <tr><td class="k"><code>DREAMER.pdf</code></td><td>说明文档，<b>必读</b>——里面写了通道顺序和评分含义</td></tr>
+    </tbody>
+  </table>
+
+  <div class="expect">
+    <div class="t">打开后你应该看到（核对点）</div>
+    <ul style="margin:6px 0 0">
+      <li>变量 <code>DREAMER</code> → 里面有 <code>Data</code>（23 位被试）和 <code>EEG</code>/<code>ECG</code> 等字段</li>
+      <li>每位被试的 EEG 是 <b>M × 14</b> 的矩阵（<b>列 = 电极</b>，14 列）</li>
+      <li>数据分 <code>stimuli</code>（看片期间）与 <code>baseline</code>（看片前）两段，<b>名字要能对上</b></li>
+      <li>评分是 <b>1–5 分</b>，不是 1–9 分 —— 这和 DEAP 不同，<b>两套数据不能直接混用阈值</b></li>
+    </ul>
+  </div>
+
+  <div class="callout danger">
+    <div class="t">两个容易踩的坑</div>
+    ① <b>评分量表是 5 点</b>，DEAP 是 9 点。做二分类时"中位数切分"要按各自量表的中位（3 分），别照抄 DEAP 的 5 分。<br>
+    ② 数据是 MATLAB 格式，本机没有 scipy 时读不了。<b>遇到这种情况不要硬啃</b>，用第 04 节的探查脚本先看结构，或者装一次 <code>scipy</code> 专门用来读它。
+  </div>
+</div>
+
+<div class="card">
+  <div class="h"><span class="num b">A2</span>Kumar2024 —— 唯一能拿到的"纵向"真实数据</div>
+  <div class="meta">18 人 × 6 次 session · 22 通道 · 512 Hz · 7156 试次 · CC-BY-4.0 完全开放 · 约 14.4 GB</div>
+
+  <h4>去哪下（三个入口任选）</h4>
+  <table>
+    <thead><tr><th style="width:26%">入口</th><th>怎么做</th></tr></thead>
+    <tbody>
+      <tr><td class="k">NEMAR 网页</td><td><code>https://nemar.org/dataset/nm000177</code> —— 页面有 Download archive (.zip) 按钮</td></tr>
+      <tr><td class="k">NEMAR 命令行</td><td><code>nemar dataset download nm000177</code>（支持断点续传，<b>14 GB 建议用这个</b>）</td></tr>
+      <tr><td class="k">eegdash（推荐）</td><td><code>pip install eegdash</code> 然后 <code>dataset = NM000177(cache_dir="./data")</code>，自动处理 BIDS 结构</td></tr>
+    </tbody>
+  </table>
+
+  <h4>你会下到什么</h4>
+  <p>BIDS 格式，目录长这样（看到这个结构就说明下对了）：</p>
+  <pre>nm000177/
+├── dataset_description.json    <span class="c"># 数据集说明（元信息在这里）</span>
+├── participants.tsv            <span class="c"># 被试表：18 行，含年龄性别</span>
+├── README.md                   <span class="c"># 说明文档</span>
+└── sub-1/ ... sub-18/          <span class="c"># 每位被试一个文件夹</span>
+    └── ses-0/ ... ses-5/       <span class="c"># ← 6 次 session，这就是"纵向"</span>
+        └── eeg/                <span class="c"># 信号文件（.gdf / .set + .json）</span></pre>
+
+  <div class="expect">
+    <div class="t">打开后你应该看到（核对点）</div>
+    <ul style="margin:6px 0 0">
+      <li><code>participants.tsv</code> 里<b>正好 18 行</b>（不含表头）</li>
+      <li>每人的 <code>ses-</code> 文件夹共 <b>6 个</b>，每个 session 都在不同日期</li>
+      <li>每个 EEG 文件旁边有一个同名的 <code>.json</code> —— <b>采样率、通道名、参考电极都写在这里</b>，别丢</li>
+      <li>通道数 22，参考电极 CPz，原始采样 512 Hz</li>
+    </ul>
+  </div>
+
+  <div class="callout warn">
+    <div class="t">它的用处和局限，都要说清楚</div>
+    <b>用处</b>：它是真实的多 session 数据，能让你们的"跨次变化 / 长期趋势"不再是编的。<br>
+    <b>局限</b>：任务是<b>运动想象</b>（想象动左手/右手），不是情绪诱发的。所以它<b>不能用来验证情绪准确率</b>，只能用来验证"跨 session 的数据怎么处理、个体基线怎么随时间漂"。<b>方案里这两件事要分开写，不要让它背上不属于它的职责。</b>
+  </div>
+</div>
+
+<div class="card">
+  <div class="h"><span class="num p">A3</span>MOABB —— 一条命令，158 个数据集</div>
+  <div class="meta">不用碰文件格式，统一接口一次加载</div>
+
+<pre>pip install moabb
+
+<span class="c"># 看看有哪些可用的数据集</span>
+from moabb.paradigms import MotorImagery
+for d in MotorImagery().datasets:
+    print(d)
+
+<span class="c"># 加载 Kumar2024（就是上面那个纵向数据集）</span>
+from moabb.datasets import Kumar2024
+from moabb.paradigms import MotorImagery
+X, y, metadata = MotorImagery().get_data(Kumar2024())</pre>
+
+  <div class="callout warn">
+    <div class="t">要提前知道的一件事</div>
+    MOABB 的强项是<b>运动想象 / P300 / SSVEP</b> 这几类范式，<b>情绪数据集不在它的主范式里</b>（情绪类要自己从 Zenodo / QMUL 下）。所以它的定位是：<b>替你们省掉"文件格式处理"这件事，顺便提供跨 session 的标准验证流程</b>，不是情绪数据的主要来源。
+  </div>
+</div>
+
+<div class="card">
+  <div class="h"><span class="num a">B1</span>DEAP —— 情绪的经典基准，<span style="color:var(--coral)">官方入口已下线</span></div>
+  <div class="meta">32 人 · 32 通道 EEG（+8 外周）· 128 Hz · 40 段音乐视频 · 效价/唤醒/支配/喜好四项 1–9 分自评</div>
+
+  <h4>去哪下（官方入口已下线，改走镜像）</h4>
+
+  <div class="callout danger">
+    <div class="t">先排除一件事：官方页打不开，不是你们的网络问题</div>
+    2026-10-14 实测：<code>www.eecs.qmul.ac.uk/mmv/datasets/deap/</code> 以及它的 <code>download.html</code>、<code>readme.html</code> 全部返回 <b>HTTP 503</b>；上一级 <code>/mmv/datasets/</code> 也已经被 301 跳到 <code>www.qmul.ac.uk/eecs/mmv/datasets/</code> → <b>404</b>。<br>
+    同一台服务器的根路径 <code>www.eecs.qmul.ac.uk/</code> 是能打开的（返回 200）——所以<b>不是服务器没了，是 QMUL 改版时把老的 mmv 数据集目录整体撤掉了</b>。挂在同一个目录下的 <b>AMIGOS 也是同样情况</b>。<br>
+    容易误判的地方：2025 年发表的好几篇论文还在引用这个地址，所以在文献里它看起来"还活着"。<b>这件事本身可以写进方案——它正好是"数据来源可复现性风险"的活例子</b>。
+  </div>
+
+  <h4>能用的三条路（今天就能动手）</h4>
+  <ul>
+    <li><b>① Kaggle —— 首选，完整度最好</b><br>
+      主副本：<code>kaggle.com/datasets/manh123df/deap-dataset</code>（2.93 GB，体量与官方预处理版一致）<br>
+      下得慢或想要别的副本时，还有：<code>khan1803115/deap-dataset</code>（2.93 GB）、<code>guneethpalakurthy/deap-dataset</code>（2.93 GB）、<code>harshilgupta28/deap-dataset</code>（1.09 GB，可能只含 Python 版）。<b>这几个都在，一个下不动就换一个</b></li>
+    <li><b>② Hugging Face —— 国内有镜像</b><br>
+      <code>huggingface.co/datasets/micows/DEAP_dataset</code>（2025-08 更新）或 <code>falling-into-you/DEAP-Origin</code>；<br>
+      主站慢就把域名换成 <b><code>hf-mirror.com</code></b>，同一个仓库，国内直连</li>
+    <li><b>③ 百度网盘第三方镜像 —— 只当兜底</b><br>
+      搜"EEG脑电信号数据集"之类的汇总帖，DEAP 的分享码常见是 <code>gqqg</code>。这条<b>来源最不清楚，也最不该写进方案</b>，只在① ②都失败时用</li>
+  </ul>
+
+  <div class="callout warn">
+    <div class="t">关键选择：下 Python 版，不要下 MATLAB 版</div>
+    压缩包里有两个版本：<code>data_preprocessed_python/</code>（32 个 <code>.dat</code>）和 <code>data_preprocessed_matlab/</code>。<b>选 Python 版</b>——它是 pickle 格式，我们的 <code>inspect_dataset.py</code> 不装任何库就能把结构读出来；MATLAB 版 <code>.mat</code> 要 scipy 才能读，你们现在没装。
+  </div>
+
+  <div class="callout warn">
+    <div class="t">用镜像的代价，必须在方案里交代</div>
+    官方入口下线后，<b>镜像就是唯一可用的获取途径</b>，这不算错——但镜像可能被裁剪、改过标签、版本不明。所以：<br>
+    ① 下载后<b>按下面的数字逐个核对</b>（40 / 40 / 8064 / (40,4)），对不上就换一个副本；<br>
+    ② 方案书里数据来源写<b>原始出处</b>，不写网盘地址——引用 Koelstra 等 2012 年的原文（<i>IEEE Trans. Affective Computing</i>，DOI <code>10.1109/T-AFFC.2011.22</code>），并在方法一节加一句：<b>"原始发布地址在项目期间不可访问，数据经公开镜像获取，已按官方说明文档核对结构与规模"</b>。这一句比藏着不说强得多。</div>
+
+  <p class="sm">（历史流程，供了解：QMUL 原来的做法是点 download → 填一张使用协议表，写姓名、单位、用途、邮箱 → 通过后邮件收到下载链接。<b>这条流程随站点一起失效了，现在没有官方申请渠道可走。</b>）</p>
+
+  <h4>你会下到什么</h4>
+  <p>下的是一个压缩包，解压后得到 <code>data_preprocessed_python/</code> 文件夹，里面是 32 个文件：</p>
+  <pre>data_preprocessed_python/
+└── s01.dat  s02.dat  s03.dat ... s32.dat   <span class="c"># 32 名被试，一人一个文件</span></pre>
+
+  <h4>这些 .dat 是什么</h4>
+  <p>它们是 <b>Python 的 pickle 文件</b>（不是文本，直接用编辑器打开是乱码）。加载方式：</p>
+<pre>import pickle
+with open('data_preprocessed_python/s01.dat', 'rb') as f:
+    d = pickle.load(f, encoding='latin1')
+
+print(d.keys())           <span class="c"># dict_keys(['labels', 'data'])</span>
+print(d['data'].shape)    <span class="c"># (40, 40, 8064)</span>
+print(d['labels'].shape)  <span class="c"># (40, 4)</span></pre>
+
+  <div class="expect">
+    <div class="t">数字对上了，才说明下对了（这几个数要背下来）</div>
+    <table style="margin:8px 0 0">
+      <thead><tr><th style="width:20%">数字</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td class="k">40</td><td>每人 40 段试次（看了 40 段视频）</td></tr>
+        <tr><td class="k">40</td><td>40 个通道：<b>前 32 个是 EEG，后 8 个是外周信号</b>（眼电、肌电、皮电、呼吸等）。<b>做 EEG 只取前 32 导</b>——把外周信号混进去，结果会虚高，这是最常见的翻车点</td></tr>
+        <tr><td class="k">8064</td><td>8064 个采样点 = 63 秒 × 128 Hz。<b>其中前 3 秒是基线</b>（384 点），剪掉才是 60 秒有效数据</td></tr>
+        <tr><td class="k">(40, 4)</td><td>labels 四列依次是：<b>效价、唤醒、支配、喜好</b>，取值 1–9 的连续整数</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout danger">
+    <div class="t">标签是连续分数，不是类别</div>
+    labels 是 1–9 的分，<b>必须自己切成二分类</b>。这一步直接影响结果，三种切法各有代价：全局 5 分切（会把"天生爱打高分的人"的偏差带进标签）、被试内均值切、被试内中位数切。<b>我们建议被试内中位数</b>——它能抵消个体打分尺度差异。<b>这个选择必须写进方案，并且说明理由</b>，因为评委一定会问。
+  </div>
+</div>
+
+<div class="card">
+  <div class="h"><span class="num c">B2</span>SEED / SEED-IV —— 标签最贴近，但要签协议</div>
+  <div class="meta">15 人 × 3 次 · 62 通道 · 200 Hz · 看 4 分钟电影片段 · 三分类：积极 / 中性 / 消极</div>
+
+  <h4>去哪下</h4>
+  <ul>
+    <li>入口：<code>https://bcmi.sjtu.edu.cn/home/seed/index.html</code>（上海交大 BCMI 实验室）</li>
+    <li>流程：下载许可协议 → <b>手写签名</b> → 扫描上传 → 等审核（1–2 周）</li>
+    <li>协议是英文的，条款里有三条硬约束：<b>仅限学术研究、禁止商用、禁止再分发</b></li>
+  </ul>
+
+  <h4>你会下到什么</h4>
+  <pre>Preprocessed_EEG/
+├── label.mat      <span class="c"># 标签文件：15 个试次的情绪类别</span>
+├── readme.txt     <span class="c"># 说明文档</span>
+└── 10_20131130.mat ... 9_20140704.mat   <span class="c"># 文件名 = 被试编号_实验日期</span></pre>
+
+  <div class="expect">
+    <div class="t">打开后你应该看到（核对点）</div>
+    <ul style="margin:6px 0 0">
+      <li>文件名里的日期<b>同一个人有三个不同日期</b> → 这就是"跨 session"结构</li>
+      <li>每个 .mat 里是一段长信号，63 通道记录（其中 62 导 EEG）+ 若干带 <code>_eog</code> 后缀的眼电通道</li>
+      <li>真正的标签在 <code>label.mat</code> 里，是一个长度 15 的向量：<b>1 = 积极，0 = 中性，-1 = 消极</b></li>
+      <li>信号很长，切分方式写在校方提供的说明文档里，<b>必须按它切</b>，不能自己猜</li>
+    </ul>
+  </div>
+
+  <div class="callout good">
+    <div class="t">为什么值得为它等两周</div>
+    它是唯一几个<b>标签就是情绪类别</b>（而不是效价分数）的公开数据集，和你们"情绪调节"的定位几乎完全对齐。而且它是<b>国内站点</b>——下载速度、沟通效率都比国外站点好。<b>申请今天交，挂着不占工作时间。</b>
+  </div>
+</div>
+
+<h2><span class="n">03</span>下载之后：一张通用核对清单 + 一张元信息表</h2>
+
+<h3>通用核对清单（每拿到一个数据集都跑一遍）</h3>
+<ul class="check">
+  <li><b>三件套齐全</b>：信号文件 ✓　标签 ✓　说明文档 ✓（缺哪一件，在表里标出来）</li>
+  <li><b>三个数字能对上</b>：被试数、通道数、采样率 —— 与说明文档里写的一致</li>
+  <li><b>标签的取值域搞清楚</b>：是 1–5 还是 1–9？是连续分还是类别？正负号怎么定的？</li>
+  <li><b>找到基线段在哪</b>：DEAP 是开头 3 秒，DREAMER 是独立的 <code>baseline</code> 段，SEED 要按文档切</li>
+  <li><b>授权类型记下来</b>：CC-BY（可自由用，需署名）/ EULA（填表后的授权）/ 仅学术禁止商用。<b>凡是"申请后给私人链接"拿到的，都要额外记一句"不得再分发"</b>——从记录页底部 License 那一栏抄，别凭印象写</li>
+  <li><b>写下下载日期、版本号和获取途径</b>：数据集会更新，方案里的数字要能对应到具体版本。<b>获取途径要写清"官方直连"还是"经镜像"</b>——DEAP 现在只能写后者</li>
+  <li><b>原始文件不要改</b>：所有处理另存新文件，原始数据保持只读</li>
+</ul>
+
+<h3>元信息摘录表（每下一个填一行，方案书直接引用）</h3>
+<table>
+  <thead><tr><th>数据集</th><th>下载日期 / 版本</th><th>被试</th><th>通道</th><th>采样率</th><th>试次 × 时长</th><th>标签类型</th><th>授权</th><th>本地路径</th></tr></thead>
+  <tbody>
+    <tr><td class="k">DREAMER</td><td class="sm">待填</td><td class="sm">23</td><td class="sm">14</td><td class="sm">128 Hz</td><td class="sm">18 段视频</td><td class="sm">效价/唤醒 1–5</td><td class="sm"><b>待确认</b><br>（看页面底部<br>License 一栏）</td><td class="sm">待填</td></tr>
+    <tr><td class="k">DEAP</td><td class="sm">待填</td><td class="sm">32</td><td class="sm">32(+8)</td><td class="sm">128 Hz</td><td class="sm">40 × 60 s</td><td class="sm">效价/唤醒 1–9</td><td class="sm">官方 EULA<br>（<b>经镜像获取</b>）</td><td class="sm">待填</td></tr>
+    <tr><td class="k">Kumar2024</td><td class="sm">待填</td><td class="sm">18</td><td class="sm">22</td><td class="sm">512 Hz</td><td class="sm">7156 试次 / 6 次</td><td class="sm">运动想象（非情绪）</td><td class="sm">CC-BY-4.0</td><td class="sm">待填</td></tr>
+    <tr><td class="k">SEED</td><td class="sm">待填</td><td class="sm">15</td><td class="sm">62</td><td class="sm">200 Hz</td><td class="sm">15 × 4 min × 3 次</td><td class="sm">三分类情绪</td><td class="sm">仅学术</td><td class="sm">待填</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="n">04</span>给你们的探查脚本：不用懂格式也能看清里面有什么</h2>
+
+<p class="lead">下载完最大的障碍是"打不开、看不懂"。所以配了一个脚本 <code>inspect_dataset.py</code>——它不解析全部数据，只做一件事：<b>告诉你这个文件里有什么</b>。</p>
+
+<pre><span class="c"># 看一眼整个文件夹里都是什么文件</span>
+python3 inspect_dataset.py ~/Downloads/data_preprocessed_python
+
+<span class="c"># 看单个文件里有什么（DEAP 的 .dat 能直接读出结构）</span>
+python3 inspect_dataset.py data_preprocessed_python/s01.dat
+
+<span class="c"># 看看 BIDS 格式的目录（像 Kumar2024 那种）</span>
+python3 inspect_dataset.py ~/data/nm000177 --bids</pre>
+
+<div class="expect">
+  <div class="t">它会告诉你的三件事</div>
+  ① 这个文件夹/文件里有哪些东西；② 如果认识这种格式，直接把结构（比如 <code>data (40,40,8064)</code>、<code>labels (40,4)</code>）打出来；③ 如果不认识，告诉你该用什么工具打开。<b>纯标准库，不用装任何东西。</b>
+</div>
+
+<h2><span class="n">05</span>三条不能做的事</h2>
+
+<table>
+  <thead><tr><th style="width:30%">不能做</th><th>为什么</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">把镜像副本<br>说成"官方下载"</td>
+      <td>副本可能被裁剪、改标签、版本不明。<b>DEAP 现在只能走镜像（官方入口已下线），所以更要说清楚</b>：方案里数据来源写原始出处与论文，方法一节注明"经公开镜像获取、已核对结构规模"。评委问"你用的哪一版"时能答上来，比答"某网盘"强得多</td>
+    </tr>
+    <tr>
+      <td class="k">绕过授权约束</td>
+      <td>SEED 明确"仅学术、禁止商用、禁止再分发"。<b>提交的方案里出现"我们的数据集会开源"这类话，属于违规承诺</b>。数据只放本地，方案里写清授权类型即可</td>
+    </tr>
+    <tr>
+      <td class="k">把不同数据集的结果<br>混在一起报一个数</td>
+      <td>"在 DEAP 上 80%、在 DREAMER 上 62%"是两个数，不是"平均 71%"。<b>跨数据集的数字必须分开列，并注明各自的验证协议</b></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2><span class="n">06</span>今晚 15 分钟能做的事（一人一件）</h2>
+
+<table>
+  <thead><tr><th style="width:12%">谁</th><th style="width:38%">做什么</th><th>预期结果</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="k">找数据的那个</td>
+      <td>打开 Zenodo 页拿下 DREAMER；<b>同时从 Kaggle 拉 DEAP</b>（<code>manh123df/deap-dataset</code>，官方入口已下线，见 B1）</td>
+      <td>DREAMER / DEAP 开始下载；用 <code>python3 inspect_dataset.py 文件</code> 能读出 <code>data (40,40,8064)</code>、<code>labels (40,4)</code></td>
+    </tr>
+    <tr>
+      <td class="k">另一个</td>
+      <td>下载 SEED 的许可协议 PDF，手写签名后上传；同时 <code>pip install moabb</code> 跑通官方那三行示例代码</td>
+      <td>SEED 提交成功 / MOABB 能打印出数据集列表</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <div class="t">三件事都提交完之后</div>
+  把第 03 节那张<b>元信息摘录表</b>填起来（每个数据集一行，具体数值现在都已经给出来了，只需补"下载日期/版本/本地路径"）。这张表里的数字，就是方案书技术章节要引用的原始依据——<b>有这张表，你们说的每个数字都能追到源头。</b>
+</div>
+
+<footer class="foot">
+  NeuroBloom · 公开数据集获取清单 · 配套文件：<code>inspect_dataset.py</code>（下载后探查）<br>
+  相关文档：《数据源真实化方案.html》（该不该用真实数据、怎么接进代码）、《评审意见回应_聚焦情绪调节.html》（准确率怎么验证）
+</footer>
+
+</div>
+</body>
+</html>

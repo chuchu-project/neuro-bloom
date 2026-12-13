@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>免费大模型选型与搭建 · 修订版</title>
+<style>
+  :root{
+    --bg:#f7f6f3; --card:#ffffff; --ink:#26251f; --ink2:#5d5b52; --ink3:#8d8a80;
+    --line:#e4e1d9; --line2:#d2cec3;
+    --blue:#185fa5; --blue-bg:#e6f1fb; --blue-line:#b5d4f4;
+    --green:#0f6e56; --green-bg:#e1f5ee; --green-line:#9fe1cb;
+    --amber:#854f0b; --amber-bg:#faeeda; --amber-line:#fac775;
+    --red:#a32d2d; --red-bg:#fcebeb; --red-line:#f7c1c1;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:880px;margin:0 auto;padding:44px 26px 72px}
+  .kicker{font-size:12.5px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:29px;font-weight:600;margin:0 0 10px;letter-spacing:-.012em;line-height:1.32}
+  .sub{color:var(--ink2);font-size:15px;margin:0}
+  .rule{height:1px;background:var(--line);margin:30px 0}
+
+  h2{font-size:20px;font-weight:600;margin:44px 0 6px;letter-spacing:-.008em;
+    padding-top:20px;border-top:1px solid var(--line)}
+  h2 .n{color:var(--ink3);font-family:var(--mono);font-size:15px;margin-right:10px;font-weight:500}
+  h3{font-size:16px;font-weight:600;margin:24px 0 8px}
+  p{margin:0 0 12px;color:var(--ink2)}
+  p b,li b,td b{color:var(--ink);font-weight:600}
+  ul,ol{margin:0 0 12px;padding-left:22px;color:var(--ink2)}
+  li{margin-bottom:5px}
+
+  code{font-family:var(--mono);font-size:12.8px;background:#f1efe8;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;color:var(--ink)}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.8;background:#2c2c2a;color:#eae8e0;
+    border-radius:10px;padding:15px 17px;margin:10px 0 14px;overflow-x:auto;white-space:pre}
+  pre .cm{color:#9d9a90}
+  pre .hl{color:#9fe1cb}
+  pre .wr{color:#fac775}
+
+  .revision{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:14px;
+    padding:20px 22px;margin:6px 0 8px}
+  .revision .h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .revision .badge{font-size:11.5px;letter-spacing:.08em;font-weight:600;color:var(--amber);
+    background:#fff;border:1px solid var(--amber-line);border-radius:99px;padding:2px 10px}
+  .revision h3{margin:0;font-size:16px;color:var(--amber)}
+  .revision p{font-size:13.6px;color:#6b4a14;margin:0 0 8px}
+  .revision p:last-child{margin-bottom:0}
+  .revision b{color:#412402}
+
+  .tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin:16px 0 8px}
+  .track{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:20px 22px}
+  .track .role{font-size:11.5px;letter-spacing:.09em;font-weight:600;text-transform:uppercase;
+    border-radius:99px;padding:3px 10px;display:inline-block;margin-bottom:10px}
+  .track.a .role{color:var(--blue);background:var(--blue-bg);border:1px solid var(--blue-line)}
+  .track.b .role{color:var(--green);background:var(--green-bg);border:1px solid var(--green-line)}
+  .track h3{margin:0 0 4px;font-size:18px}
+  .track .mdl{font-family:var(--mono);font-size:12.6px;color:var(--ink3);margin:0 0 12px}
+  .track ul{margin:0;padding-left:18px}
+  .track li{font-size:13.5px;margin-bottom:5px}
+  .track .why{font-size:13.3px;color:var(--ink2);border-top:1px dashed var(--line2);
+    margin-top:12px;padding-top:10px}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:13.1px;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  th{background:#f1efe8;text-align:left;font-weight:600;color:var(--ink);padding:9px 11px;
+    border-bottom:1px solid var(--line);font-size:12.3px}
+  td{padding:9px 11px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .yes{color:var(--green);font-weight:600}
+  .no{color:var(--red);font-weight:600}
+  .mid{color:var(--amber);font-weight:600}
+
+  .box{border-radius:12px;padding:16px 18px;margin:14px 0;border:1px solid}
+  .box .t{font-size:13.5px;font-weight:600;margin-bottom:8px}
+  .box ul{margin:0;padding-left:18px}
+  .box li{font-size:13.5px;margin-bottom:5px}
+  .box p{font-size:13.5px;margin:0 0 8px}
+  .box p:last-child{margin-bottom:0}
+  .warn{background:var(--red-bg);border-color:var(--red-line)} .warn .t{color:var(--red)}
+  .ok{background:var(--green-bg);border-color:var(--green-line)} .ok .t{color:var(--green)}
+  .info{background:var(--blue-bg);border-color:var(--blue-line)} .info .t{color:var(--blue)}
+  .note{background:var(--amber-bg);border-color:var(--amber-line)} .note .t{color:var(--amber)}
+  .quote{background:#f1efe8;border-left:3px solid var(--line2);border-radius:0 8px 8px 0;
+    padding:11px 15px;margin:10px 0;font-size:13.3px;color:var(--ink2)}
+  .quote em{color:var(--ink);font-style:normal;font-weight:600}
+
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px 18px;margin-bottom:12px}
+  .step-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+  .no{flex:0 0 auto;width:27px;height:27px;border-radius:50%;background:var(--blue-bg);
+    border:1px solid var(--blue-line);color:var(--blue);font-size:13.5px;font-weight:600;
+    display:flex;align-items:center;justify-content:center}
+  .step h3{margin:0;font-size:16px}
+  .step p:last-child{margin-bottom:0}
+
+  .open{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin-bottom:12px}
+  .open .h{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+  .open .lbl{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--blue);
+    background:var(--blue-bg);border:1px solid var(--blue-line);border-radius:6px;padding:2px 8px}
+  .open h3{margin:0;font-size:15.5px}
+  .open .cost{font-size:12.8px;color:var(--ink3);margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line2)}
+
+  .foot{margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+  .foot p{margin:0 0 6px;font-size:12.5px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="kicker">NeuroBloom · 兴智杯医疗赛道 · 技术选型 ADR-06（修订版）</div>
+<h1>免费大模型选型与搭建</h1>
+<p class="sub">约束变了，结论跟着变。<br>
+所有额度与条款数字均来自官方文档或官方实测，来源逐条标注。</p>
+
+<div class="revision">
+  <div class="h"><span class="badge">修订 v2</span><h3>约束变更：「大陆能否直连」这道闸门作废</h3></div>
+  <p>v1 版把"中国大陆无代理直连"当作第一道硬门槛，因此排除了 Gemini / Groq / Cerebras / OpenRouter。你已经说明使用环境是<b>中国香港</b>，网络开放 —— 这道门槛不存在了，被它挡掉的候选全部回到台面上。</p>
+  <p><b>所以本次重做的不是结论，是筛选条件。</b>换掉第一道闸门之后，真正卡人的那一条浮出来了：不是网络，是<b>数据条款</b>。</p>
+  <p style="color:#7a5518"><b>v1 的两份产物已被本版取代</b>：旧脚本 <code style="background:#fff">setup_glm.py</code> → 新脚本 <code style="background:#fff">setup_llm.py</code>（支持三家）；旧文档 <code style="background:#fff">免费大模型选型与搭建_GLM-4.7-Flash.html</code> → 本文件。</p>
+</div>
+
+<!-- ============================================ 结论 -->
+<h2><span class="n">00</span>结论：不是"选一个"，是"按用途分两轨"</h2>
+
+<p>纯论"性能最好的免费大模型"，答案很明确：<b>Google Gemini 的 Flash 免费层</b> —— 当前代旗舰 Flash 模型免费、1M 上下文、无需信用卡、永久免费层，没有第二个免费选项能在这个量级上跟它比。</p>
+
+<p>但它有一条条款，对你这个项目是实质障碍 —— 官方条款明写免费层内容<b>会被用于改进 Google 产品</b>，且<b>不要向未付费服务提交敏感、机密或个人信息</b>。你处理的"某人在某时刻处于紧张状态"属于健康相关信息。所以结论要按用途拆开：</p>
+
+<div class="tracks">
+  <div class="track a">
+    <span class="role">轨 A · 产品运行时</span>
+    <h3>智谱 GLM-4.7-Flash</h3>
+    <p class="mdl">glm-4.7-flash · open.bigmodel.cn/api/paas/v4</p>
+    <ul>
+      <li>官方列为<b>长期免费模型</b>（非限时活动）</li>
+      <li>200K 上下文 / 128K 输出</li>
+      <li>30B-A3B MoE，中文能力最强的一档</li>
+      <li>支持 Function Calling / 结构化输出</li>
+      <li>硬伤：<b>约 1 并发</b></li>
+    </ul>
+    <p class="why">放这一轨的理由：它处理的是被试的情绪状态，需要一个数据条款上你**能自己去核实并写进方案**的服务，而不是一个条款里已经写好"别传敏感信息"的服务。中文陪伴语域也是它的长项。单并发对你的串行低频负载不构成约束。</p>
+  </div>
+  <div class="track b">
+    <span class="role">轨 B · 开发辅助</span>
+    <h3>Google Gemini Flash 免费层</h3>
+    <p class="mdl">generativelanguage.googleapis.com/v1beta/openai</p>
+    <ul>
+      <li>当前代 Flash 系列免费，无需信用卡</li>
+      <li><b>1M 上下文</b> —— 免费档里独一档</li>
+      <li>读论文 / 长文档 / 代码 / 调试</li>
+      <li>有 OpenAI 兼容端点，接入零改动</li>
+      <li>提醒：<b>中国香港的 API 可用性需实测</b></li>
+    </ul>
+    <p class="why">放这一轨的理由：读论文、写代码、整理长文档这些活**完全不碰被试数据**，Gemini 免费层的数据条款在这条路上不构成风险，而它的能力和上下文长度是真的领先。用它把开发效率拉满。</p>
+  </div>
+</div>
+
+<div class="box info">
+  <div class="t">备选一席：Groq（如果你更在意"条款干净"或"快"）</div>
+  <p>Groq 免费层是这次核心里<b>唯一一条既不要卡、又不要求用你的数据训练、还足够快</b>的路径。代价是配额结构：<code>30 RPM / 1,000 RPD / 8K TPM / 200K TPD</code>（官方文档原值）。</p>
+  <p><b>注意 8K TPM 这一项。</b>它比"1,000 次/天"看起来紧得多 —— 每次请求的 prompt 加权重要压在 8K 以内，长上下文任务会先撞这条而非请求数。按一次调用约 600 tokens 估，200K TPD ≈ 一天 300 多次生成，够你开发，但不够跑批量。模型：<code>openai/gpt-oss-120b</code>（131K 上下文，约 500 tokens/秒）。</p>
+</div>
+
+<!-- ============================================ 1 -->
+<h2><span class="n">01</span>换掉闸门之后，新的五道门槛</h2>
+
+<table>
+  <tr><th style="width:20%">门槛</th><th>为什么它现在是门槛</th><th style="width:26%">怎么验证</th></tr>
+  <tr>
+    <td><b>① 数据条款</b><br><span style="color:var(--ink3);font-size:12px">新晋第一道</span></td>
+    <td>网络不再是限制，条款就成了真正的分水岭。免费层的常见对价是"用你的流量训练模型"。你的数据是情绪状态判定结果 —— 属于健康相关信息。</td>
+    <td>读服务协议与隐私政策的数据使用章节。<b>关键判据</b>：有没有"不得提交个人信息"这类措辞；有没有人工审阅条款；有没有 opt-out 开关。</td>
+  </tr>
+  <tr>
+    <td><b>② 免费性质</b></td>
+    <td>离 11.5 提交还有三周多，之后还有答辩。建在会过期或需绑卡的地基上，风险全在演示期爆发。</td>
+    <td>区分三种"免费"：<b>永久免费层</b>（按月/日重置限额）／<b>赠送额度</b>（用完即止）／<b>限时试用</b>（到期失效）。只有第一种能当主力。</td>
+  </tr>
+  <tr>
+    <td><b>③ 能力够不够</b></td>
+    <td>引导语要符合你的封闭词表口径、要守四类红线。太小的模型做不到，得返工。</td>
+    <td>用 <code>--guidance</code> 跑真实场景，再用你自己的 <code>state_lexicon.scan_text()</code> 扫一遍。这是客观判据，不是感觉。</td>
+  </tr>
+  <tr>
+    <td><b>④ 接口兼容</b></td>
+    <td><code>llm_client.py</code> 的流式解析 + 四级降级链已经写好。要改这层，W1 的时间预算撑不住。</td>
+    <td>有没有 OpenAI 兼容端点。三家都有（这也是它们能同时进候选的原因）。</td>
+  </tr>
+  <tr>
+    <td><b>⑤ 中国香港可达性</b><br><span style="color:var(--ink3);font-size:12px">新增</span></td>
+    <td>这条路不能想当然。Google 的部分 AI 产品对 中国香港 有明确限制，而另一些（如 Gemini web app）是支持的。</td>
+    <td>用 <code>--models</code> 直接向上游要模型清单 —— 能拿到清单就等于通了，比看文档可靠。</td>
+  </tr>
+</table>
+
+<div class="box note">
+  <div class="t">第 ⑤ 条要特别小心：Google 的产品线在 中国香港 不是一刀切的</div>
+  <p>我核实的结论是<b>分产品、分账号地区</b>的，网上很多说法互相矛盾：</p>
+  <ul>
+    <li><b>Gemini web app</b>：官方支持地区包含 中国香港，支持中文（香港）</li>
+    <li><b>Google AI Pro / Ultra</b>：官方地区清单里<b>未见</b> 中国香港</li>
+    <li><b>Google Antigravity</b>：社区实测明确不支持 中国香港 与 中国澳门</li>
+    <li><b>Gemini API / AI Studio</b>：社区有个案报告称账号地区为中国大陆时 AI Studio 仍正常使用，但<b>没有官方对中国香港的明确说明</b></li>
+  </ul>
+  <p>所以这条我<b>不给你结论，给你验证方法</b>：拿 Key 之后立刻跑 <code>python3 setup_llm.py --provider gemini --models</code>。能列出模型清单就是通了，列不出来就是没通 —— 不需要争论。</p>
+</div>
+
+<!-- ============================================ 2 -->
+<h2><span class="n">02</span>候选横评（修订版）</h2>
+
+<p>去掉"大陆直连"这一列，加上"数据条款"和"免费性质"。结论列写的是<b>对你这一个项目</b>的判断。</p>
+
+<table>
+  <tr><th>平台 / 模型</th><th>数据条款</th><th>免费性质</th><th>能力</th><th>配额</th><th>要卡?</th><th>结论</th></tr>
+  <tr>
+    <td><b>Google Gemini Flash</b></td>
+    <td class="no">免费层用于改进<br>Google 产品；<br>明写勿传敏感信息</td>
+    <td class="yes">永久免费层</td>
+    <td class="yes">当前代旗舰 Flash<br>1M 上下文</td>
+    <td>官方不公布<br>数字</td>
+    <td class="yes">否</td>
+    <td class="yes"><b>轨 B 主力</b>（开发辅助）<br>非敏感任务用它</td>
+  </tr>
+  <tr>
+    <td><b>智谱 GLM-4.7-Flash</b></td>
+    <td class="mid">需自行核实<br>（可控、可写进方案）</td>
+    <td class="yes">官方免费模型<br>长期定位</td>
+    <td>30B-A3B<br>200K 上下文</td>
+    <td class="mid">约 1 并发</td>
+    <td class="yes">否</td>
+    <td class="yes"><b>轨 A 主力</b>（产品运行时）</td>
+  </tr>
+  <tr>
+    <td><b>Groq</b><br>gpt-oss-120b</td>
+    <td class="yes">不要求训练<br>（本次最干净）</td>
+    <td class="yes">永久免费层</td>
+    <td>120B MoE<br>131K 上下文<br>约 500 tok/s</td>
+    <td class="mid"><b>8K TPM</b><br>200K TPD<br>30 RPM / 1K RPD</td>
+    <td class="yes">否</td>
+    <td class="mid"><b>备选</b>。条款干净 + 快，<br>但 TPM 紧，长 prompt 会先撞</td>
+  </tr>
+  <tr>
+    <td>Mistral<br>Experiment 层</td>
+    <td class="no">默认可能用于训练<br>（后台可 opt-out）</td>
+    <td class="mid">免费层存在，<br><b>但官方已不公布额度</b></td>
+    <td class="yes">覆盖全系<br>Mistral Large 3<br>256K 上下文</td>
+    <td class="mid">约 1 RPS<br>500K TPM</td>
+    <td class="yes">否</td>
+    <td class="mid">能力不错，但 1 RPS 慢 +<br>额度不透明，写进方案不好论证</td>
+  </tr>
+  <tr>
+    <td>NVIDIA NIM</td>
+    <td class="mid">开发用途<br>（"prototyping"）</td>
+    <td class="yes">免费 Developer<br>Program</td>
+    <td>百余模型<br>DeepSeek/Llama/Qwen</td>
+    <td class="mid">约 40 RPM</td>
+    <td class="yes">否</td>
+    <td class="mid">模型池最广，适合"同一个任务换模型试"</td>
+  </tr>
+  <tr>
+    <td>OpenRouter<br><code>:free</code></td>
+    <td class="no">取决于下游提供商<br>多数免费端点需开训练</td>
+    <td class="yes">免费路由</td>
+    <td>任意</td>
+    <td class="no"><b>50 RPD</b><br>充值 $10 后 1,000 RPD</td>
+    <td class="yes">否</td>
+    <td class="mid">模型最全，但免费档每天 50 次太少，<br>且"换模型"会换掉数据条款</td>
+  </tr>
+  <tr>
+    <td><b>Cerebras</b></td>
+    <td>—</td>
+    <td class="no"><b>已不是真免费</b><br>$5 额度 30 天过期</td>
+    <td>gpt-oss-120b<br>约 2,000 tok/s</td>
+    <td class="no">5 RPM<br>免费档上下文 8K</td>
+    <td class="no"><b>是</b></td>
+    <td class="no"><b>淘汰</b>。2026 起 API 须绑卡才激活</td>
+  </tr>
+  <tr>
+    <td>Cloudflare Workers AI</td>
+    <td class="mid">—</td>
+    <td class="yes">10,000 Neurons/天</td>
+    <td>开源模型</td>
+    <td class="mid">Neurons 换算不透明</td>
+    <td class="yes">否</td>
+    <td class="mid">额度不好估算，当补充可以</td>
+  </tr>
+  <tr>
+    <td>Cohere Trial</td>
+    <td class="mid">评估用途</td>
+    <td class="mid">1,000 次/月</td>
+    <td>Command 系</td>
+    <td class="mid">Chat 20 RPM</td>
+    <td class="yes">否</td>
+    <td class="mid">额度小，且条款限定评估用途</td>
+  </tr>
+  <tr>
+    <td>阿里百炼 Qwen</td>
+    <td class="mid">—</td>
+    <td class="no">新客额度<br><b>90 天有效</b></td>
+    <td class="yes">到 397B 级</td>
+    <td>较宽松</td>
+    <td class="mid">需实名</td>
+    <td class="mid">能力最强档，但额度会过期，<br>只适合当"演示期保险"</td>
+  </tr>
+  <tr>
+    <td>书生 InternLM<br><code>intern-latest</code></td>
+    <td class="mid">—</td>
+    <td class="yes">每月额度<br>100万入+300万出</td>
+    <td class="yes"><b>397B</b></td>
+    <td class="mid">10 RPM<br>5000 TPM</td>
+    <td class="yes">否</td>
+    <td class="no">规模最强，<b>但你手上这个 Token 已过期</b></td>
+  </tr>
+</table>
+
+<div class="box warn">
+  <div class="t">实测：你仓库里那个书生 Token 已失效</div>
+  <p>我直接拿你 <code>.env</code> 里的 <code>INTERN_API_KEY</code> 打了一次真实请求：</p>
+  <pre>HTTP 401 Unauthorized
+{"traceId":"30b06e06a37a","msgCode":"A0211","msg":"user token expired", ...}</pre>
+  <p><code>A0211 / user token expired</code> 是明确的"Token 已过期"。也就是说<b>目前仓库里任何走模型的路径都是断的</b>，降级链会一路退到模板库（第 3 档）。这条与"选哪个免费模型"是两个独立问题，但都卡在提交前必须解决。</p>
+</div>
+
+<!-- ============================================ 3 -->
+<h2><span class="n">03</span>三条必须知道的事实</h2>
+
+<h3>事实一：Gemini 免费层的代价写在条款里，不是写在价格里</h3>
+
+<p>免费层和付费层的分界线只有一行，但性质完全不同：</p>
+
+<div class="quote">
+  免费层：<em>Content used to improve our products</em><br>
+  付费层：<em>Content not used to improve our products</em>
+</div>
+
+<p>更具体的是附加条款里那两句：免费层内容会被用于"提供、改进和开发 Google 产品与机器学习技术"；<b>人工审核员可能阅读、标注、处理你的 API 输入与输出</b>；并且条款直接写着 <b>"Do not submit sensitive, confidential, or personal information to the Unpaid Services."</b></p>
+
+<p>还有一条容易被忽略的地域限制：<b>向欧洲经济区、瑞士、英国的用户提供 API 客户端时，只能使用付费服务。</b>你现在用不到，但如果方案里写"未来可扩展到海外用户"，这一条会在评审时被问到。</p>
+
+<div class="box ok">
+  <div class="t">这条事实的正确用法：它不是"禁用 Gemini"，而是"划出 Gemini 的适用范围"</div>
+  <p>读论文、写代码、整理长文档、调试 —— 这些输入里没有被试数据，走免费层完全没问题，而且免费拿到 1M 上下文是很大的效率优势。</p>
+  <p>把"被试情绪状态 → 引导语"这条路径分给条款你能自己核实并写进方案的供应商。<b>一个架构上的分轨，比一句"我们注意隐私"有说服力得多。</b></p>
+</div>
+
+<h3>事实二：Cerebras 已经不是"免费"了</h3>
+
+<p>这条要特别提，因为我看到的多篇"免费 API 横评"仍在把它列为"无需信用卡、每天 100 万 token"。<b>那是过期信息。</b>官方 2026 年的状态是：</p>
+
+<ul>
+  <li>新账号<b>必须绑定并验证支付方式</b>，否则 Playground 与 API 都保持未激活</li>
+  <li>$5 试用额度，<b>自发放起 30 天过期</b></li>
+  <li>Free Trial 限速：<b>5 RPM</b> / 30K 未缓存 TPM / 90K 总 TPM / 1M tokens 每小时与每天</li>
+  <li>官方明确说明：目前不提供会自动续期的免费档，也没有任何模型的"永久免费"额度</li>
+  <li>免费档上下文长度：多来源报 <b>8,192 tokens</b></li>
+</ul>
+
+<p>它的速度（约 2,000 tokens/秒）依然是真的，但你要为它绑卡、且 30 天后失效。<b>对三周后要答辩的项目，这不是可依赖的地基。</b></p>
+
+<h3>事实三：几个"看起来很大"的免费额度，实际比数字紧</h3>
+
+<table>
+  <tr><th style="width:26%">平台</th><th>宣传的额度</th><th>实际会先撞到的限制</th></tr>
+  <tr>
+    <td>Groq</td>
+    <td>1,000 次/天</td>
+    <td class="mid">先撞 <b>8K TPM</b>。prompt 一大，请求数还没用完就被限流</td>
+  </tr>
+  <tr>
+    <td>OpenRouter <code>:free</code></td>
+    <td>"几百个免费模型"</td>
+    <td class="mid">先撞 <b>50 RPD</b>。整个账号所有免费模型共用一个额度，不是每个模型 50 次</td>
+  </tr>
+  <tr>
+    <td>阿里百炼</td>
+    <td>"100 万 token"</td>
+    <td class="mid">先撞 <b>90 天有效期</b>。且额度是<b>按模型独立</b>的，换模型不会继承</td>
+  </tr>
+  <tr>
+    <td>Mistral</td>
+    <td>"每月 10 亿 tokens"</td>
+    <td class="mid">官方<b>已不再公布</b>这个数字（2026-10-07 起定价页撤下了"$10/mo"，现只剩 Vibe 功能）。实际以控制台实时显示为准</td>
+  </tr>
+  <tr>
+    <td>智谱 GLM-4.7-Flash</td>
+    <td>"永久免费、无 token 上限"</td>
+    <td class="mid"><b>1 并发</b>。并发请求第二个就被拒（这一点对你恰好不构成约束）</td>
+  </tr>
+</table>
+
+<div class="box note">
+  <div class="t">一条贯穿全文的方法论：免费额度看两对数，不看一个数</div>
+  <p><b>日额度</b>（一天给你多少）和<b>瞬时限制</b>（短时间内能连发几个）常常对不上。有的平台日额度给得很大方，但你稍微调快一点就 429。写方案时只报日额度，会被懂行的人一句问倒。</p>
+  <p>另外，本次核实中我已经发现多篇流传较广的"2026 免费额度横评"存在事实错误（Cerebras 写成无需卡、百炼写成永久有效、模型名与官方文档对不上）。<b>凡写进方案的数字，一律回官方文档核一遍</b> —— 这条规矩本身就该写进你的过程记录。</p>
+</div>
+
+<!-- ============================================ 4 -->
+<h2><span class="n">04</span>要你拍板的三件事</h2>
+
+<p>分轨方案在技术上是自洽的，但有三个决定取决于你的优先级，我不替你定。</p>
+
+<div class="open">
+  <div class="h"><span class="lbl">决定 1</span><h3>双轨用哪两家？</h3></div>
+  <p>默认建议是 <b>GLM（轨 A）+ Gemini（轨 B）</b>。另一条同样合理的组合是 <b>GLM + Groq</b> —— 如果你更在意"轨 B 的供应商在数据条款上也是干净的"，Groq 免费层不要求训练，代价是 8K TPM 和 131K 上下文（不如 Gemini 的 1M）。</p>
+  <p class="cost"><b>取舍点</b>：轨 B 只跑开发辅助的话，数据条款其实不是问题，所以 Gemini 的能力优势更值钱。除非你想让整个项目"零训练条款"。</p>
+</div>
+
+<div class="open">
+  <div class="h"><span class="lbl">决定 2</span><h3>书生还接不接？</h3></div>
+  <p>书生的 Token 过期了。三条路：<b>A</b> 去控制台重建 Token 并验证，接在轨 A 当主力（保留竞赛生态叙事）；<b>B</b> 让 GLM 顶替轨 A 主力，书生作为第 2 档热备；<b>C</b> 两个都配好，等有了对比数据再定。</p>
+  <p class="cost"><b>取舍点</b>：书生 <code>intern-latest</code> 是 397B 规模，纯能力上比 GLM-4.7-Flash 的 30B-A3B 高一个数量级；但它限流更紧（10 RPM / 5000 TPM）且额度按月有上限。<b>而且旧 Token 为什么过期，目前没有解释</b> —— 如果是账号问题，重建也未必能用。</p>
+</div>
+
+<div class="open">
+  <div class="h"><span class="lbl">决定 3</span><h3>要不要往 config.py 加两条供应商？</h3></div>
+  <p><code>config.py</code> 的 <code>PROVIDERS</code> 里已经有 <code>intern</code> / <code>qwen</code> / <code>glm</code> / <code>local</code> 四条。<b>所以 GLM 是零改动就能用的</b> —— 只改 <code>NB_PROVIDER</code> 即可。</p>
+  <p>要用 Gemini 或 Groq，需要往 <code>PROVIDERS</code> 里加两条。加哪一条、要不要加，你定 —— 我不擅自改 <code>config.py</code>。可粘贴的代码如下：</p>
+<pre><span class="cm"># 加进 config.py 的 PROVIDERS 字典里（放在 glm 后面即可）</span>
+    "gemini": {
+        "label": "Google Gemini（免费层，仅限非敏感任务）",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": <span class="wr">"先用 --models 确认后填"</span>,
+        "api_key_env": "GEMINI_API_KEY",
+        "optional_key": False,
+    },
+    "groq": {
+        "label": "Groq（免费层，不要求训练）",
+        "base_url": "https://api.groq.com/openai/v1",
+        "model": "openai/gpt-oss-120b",
+        "api_key_env": "GROQ_API_KEY",
+        "optional_key": False,
+    },</pre>
+  <p class="cost"><b>注意</b>：Gemini 的 <code>model</code> 我没有替你填死 —— 各家的免费模型名单变动很快，必须用 <code>--models</code> 问上游要真实清单再填。这是本次刻意保留的一步，不是遗漏。</p>
+</div>
+
+<!-- ============================================ 5 -->
+<h2><span class="n">05</span>手把手搭建</h2>
+
+<p>工具换成了 <code>setup_llm.py</code>（三家统一入口）。每一步都有<b>可验证的成功标志</b>。</p>
+
+<div class="step">
+  <div class="step-top"><div class="no">1</div><h3>先看现在是什么状态</h3></div>
+  <pre>cd ~/WorkBuddy/2026-10-09-19-08-20/output/neurobloom
+python3 setup_llm.py --show</pre>
+  <p><b>成功标志</b>：看到三家 + 书生的配置状态，以及 <code>NB_PROVIDER</code> 当前值。</p>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">2</div><h3>建 GLM 的 Key 并写入</h3></div>
+  <p>打开 <code>open.bigmodel.cn</code> → 手机号注册 → 头像 → API Keys → 创建。然后：</p>
+  <pre>python3 setup_llm.py --provider glm</pre>
+  <p>粘贴一次（不回显、不进 shell 历史），脚本写进 <code>.env</code>（权限 600）并立刻验证。</p>
+  <p><b>成功标志</b>：<code>[通过] ① 最小连通性</code>，且"实际 model 字段"显示 <code>glm-4.7-flash</code>。</p>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">3</div><h3>建 Gemini 的 Key，并当场验证中国香港能不能用</h3></div>
+  <p>打开 <code>aistudio.google.com/apikey</code> → 用 Google 账号创建 API Key（无需信用卡）。然后：</p>
+  <pre>python3 setup_llm.py --provider gemini
+
+<span class="cm"># 关键一步：直接问上游要模型清单</span>
+python3 setup_llm.py --provider gemini --models</pre>
+  <p><b>成功标志</b>：能列出一串模型 ID。</p>
+  <div class="box note" style="margin-top:12px">
+    <div class="t">这一步就是"中国香港可用性"的判定线，不用争论</div>
+    <p>能列出清单 → 通了，把清单里带 <code>flash</code> / <code>lite</code> 的名字挑一个填进 <code>config.py</code> 的 <code>model</code> 字段。</p>
+    <p>列不出来 → 没通。那就把轨 B 换成 Groq（<code>--provider groq</code>），不要在这上面耗时间。</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">4</div><h3>给轨 A 做真实场景验证</h3></div>
+  <pre>python3 setup_llm.py --provider glm --concurrency
+python3 setup_llm.py --provider glm --latency
+python3 setup_llm.py --provider glm --guidance</pre>
+  <p><code>--guidance</code> 会：用项目真实提示词生成一条引导语 → <b>调用你自己的 <code>state_lexicon.scan_text()</code></b> 扫四类红线 → 再单独扫数值外泄。</p>
+  <p><b>成功标志</b>：输出一条引导语 + 两行扫描结论。</p>
+  <div class="box ok" style="margin-top:12px">
+    <div class="t">这条命令的产出，比它看起来值钱</div>
+    <p>它是一条闭合证据链：<b>模型输出 → 项目自己的红线标准 → 客观结论</b>。全程没有主观评价。评审问"你们怎么保证生成文案合规"时，不用解释，跑一遍给他看。</p>
+    <p>而且它正好呼应你之前定的口径：<b>界面词 = 自评量表词 = 系统判定词，三套合成一套</b>。</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">5</div><h3>三家横评，拿到属于你自己的对比数据</h3></div>
+  <pre>python3 setup_llm.py --compare</pre>
+  <p>对同一段任务（"使用者看起来有点紧张，呼吸偏快。给一句引导。"）向所有<b>已配置凭据</b>的供应商各发一次，输出耗时、生成文本、红线扫描结果、数值外泄结果。</p>
+  <p><b>成功标志</b>：拿到一张能直接贴进方案的对比表。<b>这是"我们对比过三个供应商"的实证，不是"我们查过资料"。</b></p>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">6</div><h3>接进闭环，确认降级链真的会切</h3></div>
+  <pre><span class="cm"># GLM 已在 config.py 里，直接切</span>
+NB_PROVIDER=glm python3 app_loop.py --minutes 2 --tick 15
+
+<span class="cm"># 确认降级档位</span>
+python3 init_db.py --sql "SELECT degrade_level, COUNT(*) FROM intervention GROUP BY degrade_level"</pre>
+  <p><b>成功标志</b>：<code>degrade_level</code> 从 2 变成 0。<code>0 = 大模型直出</code>，<code>2 = 模板兜底</code>。</p>
+  <p><b>档位从 2 变 0，就是降级链能自动切换的铁证。</b>这条在答辩时很好用 —— 它证明系统不是只有 happy path，而是真的能优雅退化。</p>
+</div>
+
+<div class="step">
+  <div class="step-top"><div class="no">7</div><h3>重新处理书生那条线</h3></div>
+  <p>去 <code>chat.intern-ai.org.cn</code> → API 管理 → 删掉旧 Token，新建一个，然后立刻验证：</p>
+  <pre>set -a &amp;&amp; . ./.env &amp;&amp; set +a &amp;&amp; python3 smoke_test.py</pre>
+  <p><b>成功标志</b>：看到 <code>[通过] ① 最小连通性</code>。</p>
+  <p>如果新 Token 也立刻失效，那说明不是"闲置过期"这么简单，需要重新评估这条路。<b>无论最终选谁，这个动作今天要做</b> —— 它在 10.19 闸门的清单上。</p>
+</div>
+
+<!-- ============================================ 6 -->
+<h2><span class="n">06</span>四个坑</h2>
+
+<table>
+  <tr><th style="width:22%">坑</th><th style="width:30%">表现</th><th>对策</th></tr>
+  <tr>
+    <td><b>把 Gemini 免费层用在敏感数据上</b></td>
+    <td>当时一切正常，事后无法解释</td>
+    <td>分轨执行 —— 轨 B 只跑不含被试数据的活。<b>不要靠"我记得不要紧"，要在代码层面分开</b>：轨 B 用单独的 prompt 模板，不引入 <code>state_sample</code> 表的内容。</td>
+  </tr>
+  <tr>
+    <td><b>Groq 的 8K TPM</b></td>
+    <td>请求数远没用完，就被 429</td>
+    <td>比较 prompt 长度和 8K 的关系。你的引导语 prompt 只有几百 token，够用；但**趋势周报**这类要压历史档案的任务会撞线 —— 那类任务走 Gemini。</td>
+  </tr>
+  <tr>
+    <td><b>智谱 1 并发</b></td>
+    <td>第二个并发请求直接被拒</td>
+    <td>不要改架构。你的负载天生串行，<code>gateway.py</code> 的串行队列把并发压成 1 —— <b>这个设计有依据，别动</b>。要防的只有"两个人同时调"，由 <code>GATEWAY_MAX_RPM=8</code> 兜住。</td>
+  </tr>
+  <tr>
+    <td><b>免费模型名单变动</b></td>
+    <td>今天能用的模型名，几周后 404</td>
+    <td>不要在代码里写死"最便宜的那个名字"。定期跑 <code>--models</code> 核对；<code>llm_client.py</code> 的降级链本来就能兜住 404（退到模板库），但要有人去看日志。</td>
+  </tr>
+</table>
+
+<!-- ============================================ 7 -->
+<h2><span class="n">07</span>答辩时怎么讲这条选型</h2>
+
+<pre><span class="cm"># 这是我们能背下来的一段话</span>
+
+我们选免费大模型，用的是"约束匹配"而不是"跑分排名"。
+
+  <span class="hl">第一步，先划出不能用什么。</span>
+  免费层的常见对价是"用你的流量训练模型"。Google 的 Gemini 免费层条款
+  明确写着不要提交敏感或个人信息，且人工审核员可能阅读输入输出。我们处理的是
+  被试的情绪状态，属于健康相关信息，所以它不能进产品运行时这条路。
+
+  <span class="hl">第二步，按数据的性质把系统分成两条轨。</span>
+  轨 A 是产品运行时，处理被试状态、生成引导语 —— 用智谱 GLM-4.7-Flash：
+  官方长期免费模型、200K 上下文、中文能力最强，数据条款我们能自行核实并写进方案。
+  轨 B 是开发辅助，读论文、写代码、整理文档，完全不碰被试数据 ——
+  用 Gemini 免费层的 1M 上下文换开发效率。这条分轨不是我们小心，是架构设计。
+
+  <span class="hl">第三步，验证每一条约束，而不是相信它的宣传。</span>
+  <span class="wr">我们用 setup_llm.py 实测了三件事：并发上限、延迟分布、以及生成的引导语
+  过不过我们自己那四类红线扫描。证据链是闭合的 —— 模型输出、我们的标准、客观结论。</span>
+
+  我们也保留了书生作为第 2 档供应商。三个供应商只通过改一个环境变量切换。</pre>
+
+<p>最后那句是关键：<b>它不是"我们放弃了某个供应商"，而是"我们把它放在了架构里正确的位置"。</b>同一个项目里既能看到免费档选型的方法论，又能看到多供应商热备的工程能力 —— 比单纯"绑一个模型"更能体现软件工程。</p>
+
+<!-- ============================================ 附录 -->
+<h2><span class="n">附</span>命令速查</h2>
+
+<table>
+  <tr><th style="width:52%">命令</th><th>作用</th></tr>
+  <tr><td><code>python3 setup_llm.py --show</code></td><td>看三家 + 书生的配置状态（密钥打码）</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider glm</code></td><td>交互式写入并验证（glm / gemini / groq）</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider gemini --models</code></td><td><b>向上游要模型清单</b>（同时验证可达性）</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider groq --check</code></td><td>连通性 + Function Calling 核实（不改文件）</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider glm --concurrency</code></td><td>实测免费档并发上限</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider glm --latency</code></td><td>延迟分布 + 思考模式的额外代价</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider glm --guidance</code></td><td>真实场景生成 + 你自己的红线扫描</td></tr>
+  <tr><td><code>python3 setup_llm.py --compare</code></td><td>三家横评同一段任务</td></tr>
+  <tr><td><code>python3 setup_llm.py --provider gemini --activate</code></td><td>把 NB_PROVIDER 指向它（会先检查 config 里有没有）</td></tr>
+  <tr><td><code>set -a &amp;&amp; . ./.env &amp;&amp; set +a &amp;&amp; python3 smoke_test.py</code></td><td>验证书生那条路</td></tr>
+</table>
+
+<div class="box note">
+  <div class="t">关于改动范围的说明</div>
+  <p><b>新增 1 个文件</b>：<code>setup_llm.py</code>（三家统一入口）。<br>
+  <b>删除 2 个文件</b>：<code>setup_glm.py</code> 与 v1 版 HTML —— 两份都是我上一轮刚生成、尚未被使用的产物，已被本版取代。</p>
+  <p><b>没有改动的</b>：<code>config.py</code>、<code>llm_client.py</code>、<code>setup_key.py</code>、<code>app_loop.py</code> 及所有其他工程文件。第 4 章的决定 3 里那两段可粘贴的代码，等你拍板。</p>
+</div>
+
+<div class="foot">
+  <p><b>数据来源</b>：Groq 官方文档（console.groq.com/docs/rate-limits，免费层限速表）；OpenRouter 官方文档（API limits，免费模型 20 RPM / 50→1,000 RPD）；智谱官方文档（docs.bigmodel.cn 模型概览页 / GLM-4.7-Flash 模型页）；阿里云百炼官方帮助中心（免费额度 90 天有效期）；Cerebras 免费档条款（2026 年须绑卡 + $5/30 天）；Google Gemini API 附加条款与定价页（免费层"Content used to improve our products"）；Mistral 定价页变更记录（2026-10-07）；书生连通性为本次实测（2026-10-15）。</p>
+  <p><b>关于中国香港可用性</b>：Gemini web app 官方支持地区含 中国香港；Google AI Pro / Ultra 地区清单未见 中国香港；Antigravity 明确不支持 中国香港/中国澳门；Gemini API / AI Studio 在中国香港的可用性无官方明确说明，<b>需用 --models 实测确认</b>，本文件不给出未经核实的结论。</p>
+  <p>文档性质：技术选型决策记录（ADR-06 修订 v2）· 生成时间 2026-10-15 · 对应闸门：10.19</p>
+</div>
+
+</div>
+</body>
+</html>

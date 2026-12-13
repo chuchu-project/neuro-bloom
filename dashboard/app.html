@@ -219,6 +219,24 @@ b,strong{font-weight:600}
   .why{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line-soft);
     display:grid;gap:6px;font-size:12.5px;line-height:1.5;color:var(--ink-3)}
   .why b{color:var(--ink-2);margin-right:6px}
+  /* A1 · 频带校验没过时，把「交叉验证」那一行也标红，和弹窗口径一致 */
+  .why li.warn{color:#b42318}
+  .why li.warn b{color:#b42318}
+  .iaf-body{padding:18px 20px 20px;font-size:13px;line-height:1.75;color:var(--ink-2)}
+  .iaf-body .iaf-lead{font-size:14px;color:var(--ink);margin:0 0 10px}
+  .iaf-body .iaf-lead b{color:#b42318;font-size:17px}
+  .iaf-body .note{font-size:12px;color:var(--ink-3);margin-top:14px}
+  .iaf-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  /* B5 · 使用者管理 */
+  .user-list{display:grid;gap:8px;margin:14px 0}
+  .user-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);
+    border-radius:9px;padding:9px 11px;background:#fff}
+  .user-row.on{border-color:var(--brand);background:#f2faf8}
+  .user-row .un{font-weight:600;font-size:13px;color:var(--ink)}
+  .user-row .unote{font-size:11.5px;color:var(--ink-3);flex:1}
+  .user-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .user-form input{flex:1 1 130px;min-width:0;font:inherit;font-size:12.5px;
+    border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--ink);background:#fff}
 
   /* ---------- 训练页 ---------- */
   .train-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
@@ -256,8 +274,11 @@ b,strong{font-weight:600}
   .form-foot input:focus{outline:2px solid #0d948833;border-color:var(--brand)}
   .msg{font-size:12.5px;color:var(--ink-3)}
   .msg.ok{color:var(--brand-ink)}
+  .msg.warn{color:#b45309}
   .lvl{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:2px 0 4px}
   .lvl.red{color:#b91c1c}.lvl.yellow{color:#b45309}.lvl.green{color:#0b7c72}
+  .lvl.urgent{color:#b91c1c}
+  .note.urgent-note{color:#b91c1c;font-weight:600}
   .trlist{margin:10px 0 0;padding-left:16px;font-size:12.5px;color:var(--ink-2);line-height:1.62}
   .trlist li{margin-bottom:3px}
   .hist{display:grid;gap:0;max-height:250px;overflow:auto;margin-top:2px}
@@ -267,6 +288,24 @@ b,strong{font-weight:600}
   .hist .it b{font-weight:600;color:var(--ink)}
   .hist .empty{font-size:12.5px;color:var(--ink-3);padding:10px 0}
   .follow-side{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto}
+  /* 随访页补充：判断依据 / 免责声明 / 切点出处 / 跨会话趋势 */
+  .res-basis{margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line-soft);
+    font-size:11.5px;color:var(--ink-3);line-height:1.6}
+  .res-basis[hidden]{display:none}
+  .disclaimer{margin:8px 0 0;font-size:11.5px;color:#b45309;line-height:1.55}
+  .trlist li.red-line{color:#b91c1c;font-weight:600}
+  .scale-meta{margin:10px 0 0;font-size:11px;color:var(--ink-3);line-height:1.6;white-space:pre-line}
+  .tr-sum{font-size:19px;font-weight:650;margin:2px 0 8px;color:var(--ink)}
+  .tr-sum.steady{color:#0b7c72}.tr-sum.mild{color:#b45309}
+  .tr-sum.watch,.tr-sum.quality{color:#b91c1c}
+  .tr-bars{display:flex;align-items:flex-end;gap:6px;height:70px;margin:6px 0 10px;
+    padding:6px 8px;background:#f7f9fb;border-radius:9px}
+  .tr-bar{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;gap:3px;height:100%}
+  .tr-bar i{display:block;width:100%;max-width:26px;background:var(--brand);border-radius:4px 4px 0 0;opacity:.85}
+  .tr-bar.demo i{background:#cbd5e1;opacity:.7}
+  .tr-bar b{font-size:9.5px;color:var(--ink-3);font-weight:500;white-space:nowrap}
+  .tr-bars .empty{font-size:11.5px;color:var(--ink-3);margin:auto}
 @media (max-height:880px){
     .wrap{padding:18px 30px 18px}
     .head{margin-bottom:14px}
@@ -341,6 +380,8 @@ b,strong{font-weight:600}
 </head>
 <body class="blind">
 <div id="toast" role="status"></div>
+<!-- A4 · demo 引导语语音包播放器：只在演示模式下播放预合成语音 -->
+<audio id="guideAudio" preload="none"></audio>
 <div class="shell">
   <aside class="side">
     <div class="brand">
@@ -377,6 +418,7 @@ b,strong{font-weight:600}
 
     <div class="side-foot">
       <button class="dev-pill" id="devBtn"><i></i>设备状态<b id="devText">未连接</b></button>
+      <button class="dev-pill" id="userBtn"><i></i>使用者<b id="userText">默认使用者</b></button>
       <div class="ver">v1.0 · 治疗师端</div>
     </div>
   </aside>
@@ -619,7 +661,7 @@ b,strong{font-weight:600}
             <ul class="why">
               <li><b>为什么用相对基线</b>α/β 的绝对值个体差异能到 3 倍，固定阈值等于拿别人的尺子量自己。</li>
               <li><b>为什么不只看 α</b>β 升高也可能是紧张或肌电，所以用 α/β 比值，另开一条 β/θ 专注轴。</li>
-              <li><b>交叉验证</b>当前 α 峰频 IAF <b id="fIaf">—</b> Hz，落在 8–13 Hz 内，说明 α 带没选错。</li>
+              <li id="fIafLine"><b>交叉验证</b>当前 α 峰频 IAF <b id="fIaf">—</b> <span class="iaf-tail">Hz，落在 8–13 Hz 内，说明 α 带没选错。</span></li>
             </ul>
           </article>
         </div>
@@ -637,11 +679,12 @@ b,strong{font-weight:600}
         <div class="follow-grid">
           <article class="card form">
             <div class="scroll">
-              <div class="card-hd"><h2>PHQ-2 初筛</h2><span class="tag">2 题</span></div>
+              <div class="card-hd"><h2>PHQ-2 初筛</h2><span class="tag" id="phq2Progress">已答 0/2</span></div>
               <div class="qa" id="qPhq2"></div>
               <div style="margin-top:14px">
                 <button class="link-btn" id="foldBtn">展开完整量表 PHQ-9 / GAD-7 →</button>
               </div>
+              <p class="scale-meta" id="scaleMeta">切点与出处加载中…</p>
               <div id="moreScales" hidden>
                 <h4 class="sec">PHQ-9 抑郁（最近两周）</h4>
                 <div class="qa" id="qPhq9"></div>
@@ -662,10 +705,22 @@ b,strong{font-weight:600}
               <div class="lvl" id="lvlBig">—</div>
               <p class="note" id="resNote">做完 PHQ-2 两题就能出初筛结果。</p>
               <ul class="trlist" id="resReasons"></ul>
+              <p class="res-basis" id="resBasis" hidden></p>
+              <p class="disclaimer" id="resDisclaimer">本提示为随访筛查辅助，不构成诊断，也不替代医生判断</p>
+            </article>
+            <article class="card">
+              <div class="card-hd"><h2>跨会话趋势与合并判断</h2><span class="tag" id="trTag">待读取</span></div>
+              <div class="tr-sum" id="trSum">—</div>
+              <div class="tr-bars" id="trBars"></div>
+              <ul class="trlist" id="trReasons"></ul>
+              <p class="note" id="trAdvice"></p>
+              <p class="res-basis" id="combInputs"></p>
+              <p class="note" id="trNote"></p>
             </article>
             <article class="card">
               <div class="card-hd"><h2>历史随访</h2><button class="link-btn" id="histExport" type="button" style="margin:0 10px 0 auto">导出 CSV</button><span class="tag" id="histTag">0 次</span></div>
               <div class="hist" id="histList"></div>
+              <p class="note" style="margin-top:8px">列表只显示最近 20 次；导出 CSV 为全部记录。</p>
             </article>
           </div>
         </div>
@@ -752,6 +807,48 @@ b,strong{font-weight:600}
   </div>
 </div>
 
+<!-- A1 · 频带校验未通过：α 峰频不落在 8–13 Hz 时提示「这轮数据应不予采用」 -->
+<div class="modal" id="iafModal" hidden>
+  <div class="modal-box" style="width:min(520px,100%);height:auto">
+    <div class="modal-hd">
+      <h2>频带校验未通过</h2>
+      <button class="btn ghost sm" type="button" id="iafClose">关闭</button>
+    </div>
+    <div class="iaf-body">
+      <p class="iaf-lead">当前 α 峰频 IAF 为 <b id="iafVal">—</b> Hz，不在 8–13 Hz 内。</p>
+      <p>这说明频带设置可能有误，或者这一段信号不适合用来判定。<b>这轮数据应不予采用</b>：
+        请先检查电极接触、帽位与频带设置，再重新做一次静息标定。</p>
+      <p class="note">本提示只做提醒，不会改动判定与画面；是否停下这一轮由治疗师决定。</p>
+      <div class="iaf-act">
+        <button class="btn ghost sm" type="button" id="iafGoData">去看数据页</button>
+        <button class="btn primary sm" type="button" id="iafOk">知道了</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- B5 · 简易多使用者档案：切换后会话/报告/量表/记忆各走各的目录 -->
+<div class="modal" id="userModal" hidden>
+  <div class="modal-box" style="width:min(560px,100%);height:auto">
+    <div class="modal-hd">
+      <h2>使用者与数据</h2>
+      <button class="btn ghost sm" type="button" id="userClose">关闭</button>
+    </div>
+    <div class="iaf-body">
+      <p style="margin:0 0 4px">当前：<b id="userCur">—</b></p>
+      <p class="note" style="margin:0">数据目录 <span id="userDir">—</span></p>
+      <div class="user-list" id="userList"></div>
+      <div class="user-form">
+        <input id="newUserName" type="text" maxlength="24" placeholder="新使用者名字（如 S01）">
+        <input id="newUserNote" type="text" maxlength="60" placeholder="备注（可空）">
+        <button class="btn primary sm" type="button" id="userCreate">新建</button>
+      </div>
+      <p class="note">仅本机档案与数据分目录，无账号、无权限、无云同步；
+        默认使用者沿用原有 sessions/ 目录，旧记录不会丢。</p>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -782,6 +879,18 @@ b,strong{font-weight:600}
     _toastT = setTimeout(() => t.classList.remove("on"), 6000);
   }
   window.notice = notice;
+
+  /* A4 · 播放 demo 语音包里的一条引导语。
+     只在演示模式生效；浏览器拦自动播放就静默略过，文字引导照常显示。 */
+  function playGuideVoice(url) {
+    if (!demoOn || !url) return;
+    const a = $("guideAudio"); if (!a) return;
+    const src = "http://127.0.0.1:8765" + url;
+    if (a.src !== src) a.src = src;
+    try { a.currentTime = 0; } catch (_) {}
+    const p = a.play();
+    if (p && p.catch) p.catch(() => {});
+  }
 
   $("startBtn").addEventListener("click", () => {
     $("startBtn").disabled = true;
@@ -898,7 +1007,8 @@ b,strong{font-weight:600}
     };
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.type === "guidance" || m.type === "plant") return;
+      if (m.type === "guidance") { playGuideVoice(m.voice_url); return; }
+      if (m.type === "plant") return;
       // 只有真板（board_id >= 0）才解锁页面；board_id = -1 或没有 board_id 一律锁着。
       if (typeof m.board_id === "number") {
         lastStateBoard = m.board_id;
@@ -1036,6 +1146,12 @@ b,strong{font-weight:600}
     const bt = $("bandTag"); if (bt) bt.textContent = "µV²";
     const pt = $("proofTag"); if (pt) pt.textContent = "未连接";
     const ok = $("okTag"); if (ok) ok.textContent = "等待数据";
+    // A1：断开/回到空态时把校验提示一起复位，别把上一轮的警示留在新会话里
+    _iafBad = false;
+    iafModal(false);
+    const il = $("fIafLine"); if (il) il.classList.remove("warn");
+    const it = $("fIafLine") && $("fIafLine").querySelector(".iaf-tail");
+    if (it) it.textContent = "Hz，落在 8–13 Hz 内，说明 α 带没选错。";
     const gt = $("goodTag"); if (gt) gt.textContent = "未连接";
     const st = $("stateWord"); if (st) { st.textContent = "等待数据"; st.className = "state-word bad"; }
     const sub = $("relaxSub"); if (sub) sub.textContent = "还没有收到脑电状态";
@@ -1355,6 +1471,43 @@ b,strong{font-weight:600}
     };
   }
 
+  /* ---------- A1 · α 峰频（IAF）校验提示 ----------
+     视频口径：IAF 必须落在 8–13 Hz，不在范围内「这轮数据不能采用」。
+     这里落地成弹窗提示，明确写出「这轮数据应不予采用」；
+     不改判定、不拦画面、不自动停止训练 —— 是否停用这一轮由治疗师决定。
+     去重：只在「正常 → 异常」或首次异常时弹一次，回到正常后复位，
+     免得每个 4 秒窗都弹一遍把人烦死。 */
+  const IAF_LO = 8, IAF_HI = 13;
+  let _iafBad = false;
+  function iafModal(on) { const el = $("iafModal"); if (el) el.hidden = !on; }
+  function iafCheck(v) {
+    const line = $("fIafLine"), iafEl = $("fIaf");
+    const bad = typeof v === "number" && isFinite(v) && (v < IAF_LO || v > IAF_HI);
+    if (typeof v === "number" && iafEl) iafEl.textContent = v.toFixed(1);
+    if (line) {
+      line.classList.toggle("warn", bad);
+      const tail = line.querySelector(".iaf-tail");
+      if (tail) tail.textContent = bad
+        ? "Hz，不在 8–13 Hz 内，这轮数据应不予采用。"
+        : "Hz，落在 8–13 Hz 内，说明 α 带没选错。";
+    }
+    if (bad && !_iafBad) {
+      if ($("iafVal")) $("iafVal").textContent = v.toFixed(1);
+      iafModal(true);
+    }
+    _iafBad = bad;
+  }
+  if ($("iafClose")) $("iafClose").addEventListener("click", () => iafModal(false));
+  if ($("iafOk")) $("iafOk").addEventListener("click", () => iafModal(false));
+  if ($("iafGoData")) $("iafGoData").addEventListener("click", () => {
+    iafModal(false);
+    const nav = document.querySelector('.nav-item[data-page="data"]');
+    if (nav) nav.click();
+  });
+  if ($("iafModal")) $("iafModal").addEventListener("click", (e) => {
+    if (e.target === $("iafModal")) iafModal(false);
+  });
+
   function updateProof(m) {
     const b = m.bands; if (!b) return;
     bandsPrev = bandsNow; bandsNow = b; bandsAt = performance.now();
@@ -1366,8 +1519,8 @@ b,strong{font-weight:600}
       if (bar) bar.style.width = Math.max(2, Math.min(100, (p / mx) * 100)) + "%";
       if (vl) vl.textContent = p.toFixed(1);
     }
-    if (m.markers && typeof m.markers.iaf === "number" && $("fIaf"))
-      $("fIaf").textContent = m.markers.iaf.toFixed(1);
+    // A1：把 IAF 交给校验器，越界时它会弹「这轮数据应不予采用」
+    iafCheck(m.markers && m.markers.iaf);
     if (m.board_id === -1) $("proofTag").textContent = "演示";
     else if (typeof m.board_id === "number") $("proofTag").textContent = "真设备";
     if ($("bandTag")) $("bandTag").textContent = m.board_id === -1 ? "µV² · 演示" : "µV²";
@@ -1724,8 +1877,12 @@ b,strong{font-weight:600}
   /* ================= 随访页：量表 ================= */
   const SC_API = "http://127.0.0.1:8765/scales";
   const SC_SUB = "http://127.0.0.1:8765/scales/submit";
+  const TR_API = "http://127.0.0.1:8765/trend";
+  const RISK_API = "http://127.0.0.1:8765/risk";
   const ANS = { phq2: [], phq9: [], gad7: [] };
   const LVL = { green: ["低风险", "green"], yellow: ["中风险", "yellow"], red: ["高风险", "red"] };
+  const EEG_NAME = { steady: "平稳", mild: "波动", watch: "需关注", quality: "数据质量", unknown: "暂无数据" };
+  let Q_META = null;
   let HIST = [];
   try { HIST = JSON.parse(localStorage.getItem("nb_follow") || "[]"); } catch (e) { HIST = []; }
 
@@ -1733,13 +1890,93 @@ b,strong{font-weight:600}
     if (!box) return;
     box.innerHTML = items.map((q, i) =>
       `<div class="qrow"><div class="qt"><b>${i + 1}</b>${q}</div><div class="opts">` +
-      opts.map(o => `<button class="opt" data-k="${key}" data-i="${i}" data-v="${o.value}">${o.label}</button>`).join("") +
+      opts.map(o => `<button type="button" class="opt" data-k="${key}" data-i="${i}" data-v="${o.value}">${o.label}</button>`).join("") +
       `</div></div>`).join("");
-    box.addEventListener("click", (e) => {
+    /* 高亮只清本题：旧版对 box（整个题组）清 .opt，答第 2 题会把第 1 题的选中
+       抹掉，看起来永远只答了一题，初筛表像"答不了"。用 onclick 赋值也避免
+       loadScales 重跑时叠加多个监听器。 */
+    box.onclick = (e) => {
       const b = e.target.closest(".opt"); if (!b) return;
       ANS[key][+b.dataset.i] = +b.dataset.v;
-      box.querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b));
-    });
+      b.closest(".qrow").querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b));
+      syncProgress();
+    };
+  }
+
+  /* 答没答完要看得见：进度标签与 submitScales 用同一份 ANS 判定，不再只靠高亮猜。 */
+  function syncProgress() {
+    const el = $("phq2Progress"); if (!el) return;
+    const total = ANS.phq2.length;
+    const done = ANS.phq2.filter(v => v !== null).length;
+    el.textContent = `已答 ${done}/${total}`;
+    el.className = total && done === total ? "tag ok" : "tag";
+  }
+
+  /* 切点与出处上屏：被问"凭什么这么分"时页面上有据可指，数据只从桥接题库取。 */
+  function paintScaleMeta() {
+    const el = $("scaleMeta"); if (!el || !Q_META) return;
+    const q = Q_META;
+    el.textContent = `切点：PHQ-2 ≥${q.phq2.cut}；PHQ-9 ${(q.phq9.cuts || []).join("·")}；`
+      + `GAD-7 ${(q.gad7.cuts || []).join("·")}（0~3 分／题）\n出处：${(q.sources || []).join("；")}`;
+  }
+
+  function trLabel(name) {
+    const m = /session-(\d{8})-(\d{6})/.exec(name || "");
+    return m ? `${m[1].slice(4, 6)}/${m[1].slice(6, 8)}` : "";
+  }
+
+  /* FR-06 的跨会话趋势：旧版控制台有，主界面一直没接。空态保持空，不造数据。 */
+  function paintTrend(d) {
+    if (!$("trSum")) return;
+    const risk = d.risk || {}, lv = risk.level || "unknown";
+    const nm = { steady: "平稳", mild: "波动", watch: "需关注", quality: "数据质量", unknown: "暂无训练记录" };
+    $("trSum").textContent = nm[lv] || lv;
+    $("trSum").className = "tr-sum " + lv;
+    $("trTag").textContent = `${(d.sessions || []).length} 次会话`;
+    $("trTag").className = "tag" + (lv === "steady" ? " ok" : "");
+    const list = (d.sessions || []).slice(-8);
+    const dates = list.map(s => trLabel(s.name));
+    const sameDay = dates.length > 1 && new Set(dates).size === 1;
+    const label = (s) => {
+      if (!sameDay) return trLabel(s.name);
+      const m = /session-\d{8}-(\d{2})(\d{2})/.exec(s.name || "");
+      return m ? `${m[1]}:${m[2]}` : "";
+    };
+    $("trBars").innerHTML = list.map((s) => {
+      const demo = s.valid === 0 || s.valid === null;
+      const h = Math.max(8, Math.round(Number(s.relax || 0) * 58));
+      const tip = `${s.name}｜放松 ${s.relax}｜专注 ${s.focus}｜|LI| ${s.li}｜`
+        + `${Math.round(s.duration_s || 0)} 秒${demo ? "｜合成板演示，只走流程，不参与风险判定" : ""}`;
+      return `<div class="tr-bar${demo ? " demo" : ""}" title="${tip}"><i style="height:${h}px"></i><b>${label(s)}</b></div>`;
+    }).join("") || '<p class="empty">还没有训练记录，这里保持空态</p>';
+    const rs = risk.reasons || [];
+    $("trReasons").innerHTML = rs.map(r => `<li>${r}</li>`).join("");
+    $("trReasons").style.display = rs.length ? "" : "none";
+    $("trAdvice").textContent = risk.advice || "";
+    $("trNote").textContent = d.note || "";
+  }
+
+  /* /risk 的 combined：把"量表 + 脑电趋势合并判断"的输入项摆到屏幕上。 */
+  function paintRisk(snap) {
+    if (!$("combInputs")) return;
+    const c = snap.combined || {}, inp = c.inputs || {}, eeg = snap.eeg || {};
+    $("combInputs").textContent = `合并判断：${c.label || "—"}｜依据 PHQ-2 ${inp.phq2 ?? "—"} / `
+      + `PHQ-9 ${inp.phq9 ?? "—"} / GAD-7 ${inp.gad7 ?? "—"} / 脑电趋势 `
+      + `${EEG_NAME[inp.eeg_level] || "暂无数据"}（${eeg.sessions || 0} 次会话）`;
+    if (c.disclaimer && $("resDisclaimer")) $("resDisclaimer").textContent = c.disclaimer;
+  }
+
+  async function loadTrend() {
+    try {
+      const [rt, rr] = await Promise.all([
+        fetch(`${TR_API}?t=${Date.now()}`, { cache: "no-store" }),
+        fetch(`${RISK_API}?t=${Date.now()}`, { cache: "no-store" }),
+      ]);
+      if (rt.ok) paintTrend(await rt.json());
+      if (rr.ok) paintRisk(await rr.json());
+    } catch (e) {
+      if ($("trTag")) { $("trTag").textContent = "趋势接口未连上"; $("trTag").className = "tag warn"; }
+    }
   }
 
   async function loadScales() {
@@ -1747,6 +1984,7 @@ b,strong{font-weight:600}
       const r = await fetch(`${SC_API}?t=${Date.now()}`, { cache: "no-store" });
       const d = await r.json();
       const q = d.questionnaire || d;
+      Q_META = q; paintScaleMeta();
       renderQ($("qPhq2"), "phq2", q.phq2.items, q.options);
       renderQ($("qPhq9"), "phq9", q.phq9.items, q.options);
       renderQ($("qGad7"), "gad7", q.gad7.items, q.options);
@@ -1755,7 +1993,7 @@ b,strong{font-weight:600}
       ANS.gad7 = q.gad7.items.map(() => null);
       /* 历史以后端 scales.jsonl 为准：localStorage 换个浏览器就没了，
          之前这里只读本地，导致后端明明记了 4 次、界面还是 0 次。 */
-      if (Array.isArray(d.history) && d.history.length) {
+      if (Array.isArray(d.history)) {
         HIST = d.history.slice().reverse().map((h) => {
           const s = h.scores || {};
           const hit = LVL[h.level] || [h.label || "已评估", ""];
@@ -1764,12 +2002,23 @@ b,strong{font-weight:600}
         try { localStorage.setItem("nb_follow", JSON.stringify(HIST)); } catch (e) {}
         paintHist();
       }
+      syncProgress();
       $("scaleTag").textContent = "量表已加载";
       $("scaleTag").className = "tag ok";
+      if ($("formMsg").textContent.indexOf("没连上") >= 0) {
+        $("formMsg").textContent = ""; $("formMsg").className = "msg";
+      }
+      loadTrend();
     } catch (e) {
-      $("scaleTag").textContent = "量表接口未连上";
+      $("scaleTag").textContent = "量表接口未连上（点此重试）";
       $("scaleTag").className = "tag warn";
-      if ($("qPhq2")) $("qPhq2").innerHTML = '<p class="note">桥接 8765 没连上，量表题目取不到。</p>';
+      $("formMsg").textContent = "桥接 8765 没连上，量表题目取不到";
+      $("formMsg").className = "msg warn";
+      /* 已经出过题目就别覆盖掉：一次网络抖动不该把答好的卷子清空。 */
+      if ($("qPhq2") && !$("qPhq2").querySelector(".qrow")) {
+        $("qPhq2").innerHTML = '<p class="note">桥接 8765 没连上，量表题目取不到。</p>';
+      }
+      loadTrend();
     }
   }
 
@@ -1790,39 +2039,80 @@ b,strong{font-weight:600}
   }
 
   function paintResult(j) {
-    const t = j.triage || {}, rec = j.record || {}, sc = rec.scores || {};
+    const t = j.triage || {}, rec = j.record || {}, sc = rec.scores || {}, eeg = rec.eeg || {};
     const lv = t.level || "unknown";
     const hit = LVL[lv] || ["已评估", ""];
+    const reasons = t.reasons || [];
+    const item9 = !!(sc.phq9_item9 || reasons.some(r => r.indexOf("第 9 题") >= 0));
     $("lvlBig").textContent = hit[0];
-    $("lvlBig").className = "lvl " + hit[1];
+    $("lvlBig").className = "lvl " + hit[1] + (item9 ? " urgent" : "");
     $("lvlTag").textContent = `PHQ-9 ${sc.phq9 ?? "—"} · GAD-7 ${sc.gad7 ?? "—"}`;
     $("resNote").textContent = t.action || "";
-    $("resReasons").innerHTML = (t.reasons || []).map(r => `<li>${r}</li>`).join("");
+    $("resNote").className = item9 ? "note urgent-note" : "note";
+    $("resReasons").innerHTML = reasons.map(r =>
+      `<li${r.indexOf("第 9 题") >= 0 ? ' class="red-line"' : ""}>${r}</li>`).join("");
+    /* 判断依据与免责声明上屏：回答"凭什么这么分"和"说明局限"靠这两行。 */
+    $("resBasis").hidden = false;
+    $("resBasis").textContent = `本次依据：PHQ-2 ${sc.phq2 ?? "—"} / PHQ-9 ${sc.phq9 ?? "—"} / `
+      + `GAD-7 ${sc.gad7 ?? "—"}；脑电趋势 ${EEG_NAME[eeg.level] || "暂无数据"}`
+      + `（${eeg.sessions || 0} 次会话参与判断）`
+      + (j.saved ? `；已存 ${rec.pid || "anon"}` : "；本次未能写入文件");
+    if (t.disclaimer) $("resDisclaimer").textContent = t.disclaimer;
     $("formMsg").textContent = j.saved ? `已记录（${rec.pid || "anon"}）` : "已计算，未写入文件";
-    $("formMsg").className = "msg ok";
-    HIST.unshift({ t: Date.now(), lv, name: hit[0], phq2: sc.phq2, phq9: sc.phq9, gad7: sc.gad7 });
-    HIST = HIST.slice(0, 20);
-    try { localStorage.setItem("nb_follow", JSON.stringify(HIST)); } catch (e) {}
-    paintHist();
+    $("formMsg").className = j.saved ? "msg ok" : "msg warn";
+    /* 只有真写进文件才记本地历史；写失败时不留"看起来成功"的记录。 */
+    if (j.saved) {
+      HIST.unshift({ t: Date.now(), lv, name: hit[0], phq2: sc.phq2, phq9: sc.phq9, gad7: sc.gad7 });
+      HIST = HIST.slice(0, 20);
+      try { localStorage.setItem("nb_follow", JSON.stringify(HIST)); } catch (e) {}
+      paintHist();
+      loadScales();  // 以后端为准回读，顺带刷新趋势与合并判断
+    } else {
+      loadTrend();
+    }
   }
 
   async function submitScales() {
-    if (ANS.phq2.some(v => v === null)) {
-      $("formMsg").textContent = "先答完 PHQ-2 两题";
-      $("formMsg").className = "msg";
+    /* 精确指出缺哪一题，别只说"先答完两题"；题目没加载时给出可操作的重试入口。 */
+    const miss = ANS.phq2.findIndex(v => v === null);
+    if (!ANS.phq2.length || miss >= 0) {
+      $("formMsg").textContent = !ANS.phq2.length
+        ? "量表题目未加载，点右上角量表标签重试"
+        : `PHQ-2 第 ${miss + 1} 题还没选`;
+      $("formMsg").className = "msg warn";
       return;
     }
     const p = new URLSearchParams({ pid: ($("pidInput").value || "anon").trim() });
     p.set("phq2", ANS.phq2.join(","));
-    if (ANS.phq9.every(v => v !== null)) p.set("phq9", ANS.phq9.join(","));
-    if (ANS.gad7.every(v => v !== null)) p.set("gad7", ANS.gad7.join(","));
+    /* 空数组 every() 恒为 true，题库没加载时会发出空的 phq9/gad7，先挡掉。 */
+    if (ANS.phq9.length && ANS.phq9.every(v => v !== null)) p.set("phq9", ANS.phq9.join(","));
+    if (ANS.gad7.length && ANS.gad7.every(v => v !== null)) p.set("gad7", ANS.gad7.join(","));
+    /* 展开完整量表却只答了半份：旧版静默丢弃那几题还显示"已记录"，这里说清楚。 */
+    if (!$("moreScales").hidden) {
+      const m9 = ANS.phq9.findIndex(v => v === null), m7 = ANS.gad7.findIndex(v => v === null);
+      if (m9 >= 0 || m7 >= 0) notice("完整量表未答完，本次只按 PHQ-2 初筛计分");
+    }
     $("subBtn").disabled = true;
     $("formMsg").textContent = "计算中…";
+    $("formMsg").className = "msg";
     try {
       const r = await fetch(`${SC_SUB}?${p}`, { cache: "no-store" });
-      paintResult(await r.json());
+      const j = await r.json();
+      if (!r.ok || !j.ok) {
+        $("formMsg").textContent = "提交失败：" + (j.error || `HTTP ${r.status}`);
+        $("formMsg").className = "msg warn";
+        return;
+      }
+      paintResult(j);
+      /* 临床流程：PHQ-2 阳性自动展开完整量表，并说清原因。 */
+      if (j.phq2 && j.phq2.positive && $("moreScales").hidden) {
+        $("moreScales").hidden = false;
+        $("foldBtn").textContent = "收起完整量表 ←";
+        notice("PHQ-2 阳性，已展开完整量表，建议继续做完 PHQ-9 与 GAD-7");
+      }
     } catch (e) {
       $("formMsg").textContent = "提交失败，检查桥接";
+      $("formMsg").className = "msg warn";
     } finally {
       $("subBtn").disabled = false;
     }
@@ -1834,6 +2124,11 @@ b,strong{font-weight:600}
     box.hidden = !box.hidden;
     $("foldBtn").textContent = box.hidden ? "展开完整量表 PHQ-9 / GAD-7 →" : "收起完整量表 ←";
   });
+  if ($("scaleTag")) {
+    $("scaleTag").style.cursor = "pointer";
+    $("scaleTag").title = "点此重新加载量表";
+    $("scaleTag").onclick = loadScales;
+  }
   if ($("histList")) { paintHist(); loadScales(); }
 
   /* ================= 本次报告 ================= */
@@ -1886,6 +2181,79 @@ b,strong{font-weight:600}
   if ($("reportModal")) $("reportModal").addEventListener("click", (e) => {
     if (e.target === $("reportModal")) closeReport();
   });
+
+  /* ================= B5 · 使用者与数据 =================
+     只管「谁在用、数据放哪」：名单从 /users 来，切换走 /users/active。
+     桥接没起时静默跳过，不弹错误、不造数据。 */
+  const UAPI = "http://127.0.0.1:8765";
+  function userModal(on) { const el = $("userModal"); if (el) el.hidden = !on; }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g,
+      (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  }
+  async function userApi(url) {
+    try { return (await (await fetch(UAPI + url)).json()) || {ok: false, error: "无响应"}; }
+    catch (_) { return {ok: false, error: "桥接 8765 没连上"}; }
+  }
+  async function loadUsers() {
+    const d = await userApi("/users");
+    if (!d.ok) return;
+    const cur = d.active_id, a = d.active || {};
+    if ($("userText")) $("userText").textContent = a.name || "—";
+    if ($("userCur")) $("userCur").textContent = a.name || "—";
+    if ($("userDir")) $("userDir").textContent = d.dir || "—";
+    const box = $("userList"); if (!box) return;
+    box.innerHTML = "";
+    (d.users || []).forEach((u) => {
+      const row = document.createElement("div");
+      row.className = "user-row" + (u.id === cur ? " on" : "");
+      row.innerHTML = '<span class="un">' + esc(u.name) + '</span>' +
+                      '<span class="unote">' + esc(u.note || "") +
+                      (u.id === cur ? " · 当前" : "") + '</span>';
+      if (u.id !== cur) {
+        const sw = document.createElement("button");
+        sw.className = "btn ghost sm"; sw.type = "button"; sw.textContent = "切换";
+        sw.addEventListener("click", () => switchUser(u.id));
+        row.appendChild(sw);
+      }
+      if (u.id !== "u_default") {
+        const ar = document.createElement("button");
+        ar.className = "btn ghost sm"; ar.type = "button"; ar.textContent = "归档";
+        ar.addEventListener("click", () => archiveUser(u.id));
+        row.appendChild(ar);
+      }
+      box.appendChild(row);
+    });
+  }
+  async function switchUser(uid) {
+    const d = await userApi("/users/active?uid=" + encodeURIComponent(uid));
+    if (d.ok) { notice("已切换到 " + (d.active && d.active.name) + "，之后的记录写入 " + d.dir); await loadUsers(); }
+    else notice("切换失败：" + (d.error || "未知原因"));
+  }
+  async function createUser() {
+    const n = (($("newUserName") && $("newUserName").value) || "").trim();
+    const note = (($("newUserNote") && $("newUserNote").value) || "").trim();
+    if (!n) { notice("先填名字"); return; }
+    const d = await userApi("/users?action=create&name=" + encodeURIComponent(n) +
+                            "&note=" + encodeURIComponent(note));
+    if (d.ok) {
+      if ($("newUserName")) $("newUserName").value = "";
+      if ($("newUserNote")) $("newUserNote").value = "";
+      notice("已新建 " + n); await loadUsers();
+    } else notice("新建失败：" + (d.error || "未知原因"));
+  }
+  async function archiveUser(uid) {
+    const d = await userApi("/users?action=archive&uid=" + encodeURIComponent(uid));
+    if (d.ok) { notice("已归档"); await loadUsers(); }
+    else notice("归档失败：" + (d.error || "未知原因"));
+  }
+  if ($("userBtn")) $("userBtn").addEventListener("click", () => { userModal(true); loadUsers(); });
+  if ($("userClose")) $("userClose").addEventListener("click", () => userModal(false));
+  if ($("userCreate")) $("userCreate").addEventListener("click", createUser);
+  if ($("userModal")) $("userModal").addEventListener("click", (e) => {
+    if (e.target === $("userModal")) userModal(false);
+  });
+  loadUsers();
 
   /* ================= 到点自动停止 ================= */
   let _autoStop = false;

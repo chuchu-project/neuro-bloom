@@ -8,8 +8,10 @@
 #    3. 启动「回放」：把那段 874 秒真实脑电里最干净的 415~510 秒循环播出
 #    4. 启动「大模型话术」(agent_service)：字牌上的陪伴话术由它实时生成
 #    5. Unity 没开着的话，顺手帮你打开
+#    6. 检查画面是不是真在推，没在推就自动点一次 ▶ Play
 #
-#  然后你只要切到 Unity 窗口，点一下 ▶ Play，画面就会跟着脑电变。
+#  然后切到 Unity 窗口，画面就会跟着脑电变（没自动进 Play 就手动点一下）。
+#  可用环境变量覆盖：NBL_BDF / NBL_REC_DIR / NBL_UNITY_APP / NBL_CONTROL_ROUNDS。
 #
 #  想停下来：回到这个黑窗口，按 Control+C —— 服务和查看会一起停干净。
 #  （Unity 窗口会留着，只是画面不再动了。）
@@ -26,16 +28,33 @@
 #
 set -u
 
-# 这个脚本写死了项目位置，所以放哪儿双击都能用（拖到桌面也行）。
-PROJ="/Users/chujingyue/DeepWorks/NeuroBloom"
+# 项目路径由脚本自己所在的位置推出来：换机器、拖到桌面都不用改。
+# 以前写死 /Users/chujingyue/DeepWorks/NeuroBloom，换台 Mac 第一步就退出。
+PROJ="$(cd "$(dirname "$0")" && pwd)"
 PY="$PROJ/.venv/bin/python"
-BDF_DEFAULT="$HOME/Documents/OpenBCI_GUI/Recordings/OpenBCI-BDF-2026-10-14_20-37-57.bdf"
-UNITY_APP="/Applications/Unity/Hub/Editor/6000.0.22f1/Unity.app"
+# 脑电文件允许覆盖：NBL_BDF=/path/to/x.bdf；找不到就在 NBL_REC_DIR 里挑最新的。
+BDF_DEFAULT="${NBL_BDF:-$HOME/Documents/OpenBCI_GUI/Recordings/OpenBCI-BDF-2026-10-14_20-37-57.bdf}"
+REC_DIR="${NBL_REC_DIR:-$HOME/Documents/OpenBCI_GUI/Recordings}"
+# Unity 版本会升，别写死 6000.0.22f1；也允许 NBL_UNITY_APP 指定。
+UNITY_APP="${NBL_UNITY_APP:-}"
+if [ -z "$UNITY_APP" ]; then
+  UNITY_APP="$(find /Applications/Unity/Hub/Editor -maxdepth 2 -name Unity.app -type d 2>/dev/null | sort | tail -1)"
+fi
 LOGS="$PROJ/.data/logs"
+
+# 开局 P8 不干预对照轮数：默认 3，策略层已有开关，这里只暴露给演示用。
+# 路演想更快看到策略介入可 export NBL_CONTROL_ROUNDS=1；默认 3 是保住
+# P8 当尺子的证据链，别为了热闹把对照组删掉。
+NBL_CONTROL_ROUNDS="${NBL_CONTROL_ROUNDS:-3}"
+export EEG_CONTROL_ROUNDS="$NBL_CONTROL_ROUNDS"
 
 cd "$PROJ" || { echo "❌ 找不到项目目录：$PROJ"; echo "按回车关闭…"; read -r; exit 1; }
 if [ ! -x "$PY" ]; then
-  echo "❌ 找不到 Python 环境：$PY"
+  PY="$(command -v python3 || true)"
+  [ -n "$PY" ] && echo "⚠️  没有 .venv，改用系统 Python：$PY（依赖可能不全）"
+fi
+if [ -z "$PY" ] || [ ! -x "$PY" ]; then
+  echo "❌ 找不到可用的 Python"
   echo "   先执行一次：bash setup/macos-dev-setup.sh"
   echo "按回车关闭…"; read -r; exit 1
 fi
@@ -100,7 +119,7 @@ find_newest_bdf() {
 }
 
 BDF="$BDF_DEFAULT"
-[ -f "$BDF" ] || BDF="$(find_newest_bdf "$HOME/Documents/OpenBCI_GUI/Recordings")"
+[ -f "$BDF" ] || BDF="$(find_newest_bdf "$REC_DIR")"
 
 echo "============================================================"
 echo "  🌸 NeuroBloom 演示"
@@ -129,7 +148,7 @@ echo "    桥接已监听 8765 ✓"
 # ---------- 3. 回放（有真实数据就用真实数据） ----------
 if [ -n "$BDF" ] && [ -f "$BDF" ]; then
   echo "==> 启动 回放（真实脑电）"
-  echo "    文件：$(basename "$BDF")"
+  echo "    文件：$BDF"
   # --round-seconds 10：只在演示里用 10 秒一轮（默认是 20 秒）。
   # 原因是实测出来的：策略是在**轮次边界那一刻**按状态定的，20 秒一轮时
   # 边界几乎全落在「中性」上 → 一直选 P2，而 P2 的四个旋钮都是中间值，
@@ -180,30 +199,51 @@ else
 fi
 
 # ---------- 5. Unity ----------
-if pgrep -f "$UNITY_APP/Contents/MacOS/Unity" >/dev/null 2>&1; then
+UNITY_WAS_OPEN=0
+if [ -n "$UNITY_APP" ] && pgrep -f "$UNITY_APP/Contents/MacOS/Unity" >/dev/null 2>&1; then
+  UNITY_WAS_OPEN=1
   echo "==> Unity 已经开着 —— 但必须切过去点 ▶ Play 才会连上"
-else
+elif [ -n "$UNITY_APP" ]; then
   echo "==> 正在打开 Unity（第一次打开要等一两分钟）"
   open -a "$UNITY_APP" --args -projectPath "$PROJ/UnityVR"
+else
+  echo "⚠️  没找到 Unity.app；可用 NBL_UNITY_APP 指定路径，或自己打开 $PROJ/UnityVR"
+fi
+
+# ---------- 6. 确认 Unity 真的在推画面 ----------
+# 以前只靠 lsof 数连接 + tail 日志，"终端在滚"证明不了画面在动。
+# 这个工具直接问 /ws/video/sub 两秒内有没有帧；没有就点菜单进 Play。
+# Unity 首次打开还在编译脚本时只做 --check，别让它白等 25 秒。
+if [ -f "$PROJ/tools/ensure_unity_playing.py" ]; then
+  echo "==> 检查 Unity 画面"
+  if [ "$UNITY_WAS_OPEN" = "1" ]; then
+    "$PY" "$PROJ/tools/ensure_unity_playing.py" || \
+      echo "    ⚠️  自动进 Play 没成功；去 Unity 窗口手动点 ▶ Play"
+  else
+    "$PY" "$PROJ/tools/ensure_unity_playing.py" --check || \
+      echo "    ⚠️  还没收到帧；等 Unity 编译完手动点 ▶ Play，或再双击一次本脚本"
+  fi
 fi
 
 echo
 echo "------------------------------------------------------------"
 echo "  数据源：$SRC"
 echo "  话术  ：$AGENT_MSG"
+echo "  对照轮：$NBL_CONTROL_ROUNDS 轮 P8（默认 3；想快进可 export NBL_CONTROL_ROUNDS=1）"
+echo "  项目  ：$PROJ"
 echo "  日志  ：$LOGS/replay.log   $LOGS/bridge.log   $LOGS/agent.log"
 echo
 echo "  👉 Unity 窗口点 ▶ Play 之后，下面会出现『🟢 Unity 已接上』"
 echo "  👉 想停下来，就在这个窗口按 Control+C"
 echo
-echo "  ⚠️  这个项目的『Run In Background』是关的，所以"
-echo "     Unity 一失去焦点就会冻住 —— 你盯着这个终端看的时候，"
-echo "     画面就是停的。想两个一起看，去 Unity 菜单："
+echo "  ⚠️  演示前亲自核对 Unity 的 Run In Background："
 echo "     Edit → Project Settings → Player → 搜 Run In Background → 勾上"
+echo "     没勾时 Unity 一失去焦点就冻住。仓库快照里是开的，但演示那台"
+echo "     机器以实际为准：故意切到 PPT 再切回，确认画面还在动。"
 echo "------------------------------------------------------------"
 echo
 
-# ---------- 5. 实时显示判定结果 + Unity 连接状态 ----------
+# ---------- 7. 实时显示判定结果 + Unity 连接状态 ----------
 watch_unity &
 WATCH_PID=$!
 tail -F "$LOGS/replay.log"
